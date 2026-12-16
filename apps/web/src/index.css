@@ -1,0 +1,61 @@
+:root {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #17231e;
+  background: #f6f7f4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --color-ink: #17231e;
+  --color-muted: #65736b;
+  --color-green: #176b4a;
+  --color-green-dark: #0e4a34;
+  --color-lime: #d7ed9f;
+  --color-border: #e2e8e1;
+  --color-surface: #fff;
+  --shadow-card: 0 16px 42px rgb(22 53 37 / 8%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #90c866;
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--color-green-dark);
+  background: var(--color-lime);
+}
