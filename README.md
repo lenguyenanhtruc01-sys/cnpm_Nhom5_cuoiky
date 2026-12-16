@@ -1,159 +1,219 @@
 # DaNang Market
 
-> **Website rao vặt mua bán trực tuyến tại Đà Nẵng**
-> Trạng thái: **Chưa xác định — thư mục hiện tại chưa có mã nguồn ứng dụng.**
+![Trạng thái dự án](https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-kh%E1%BB%9Fi%20t%E1%BA%A1o-orange)
+![React](https://img.shields.io/badge/React-19.3.1-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.4.4-646CFF?logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white)
 
-README này được viết dựa trên những tệp đang có trong thư mục dự án. Hiện tại chưa thể xác minh công nghệ, chức năng, cấu hình hay cách chạy website. Các mục chưa có dữ liệu được đánh dấu **[CẦN BỔ SUNG]** để tránh nhầm lẫn giữa kế hoạch và sản phẩm đã triển khai.
+**DaNang Market** là nền tảng rao vặt trực tuyến hướng đến người mua và người bán tại thành phố Đà Nẵng. Repository hiện ở giai đoạn khởi tạo: đã có khung giao diện trang chủ và API kiểm tra sức khỏe; các nghiệp vụ mua bán chưa được triển khai.
 
 ## Mục lục
 
-- [Giới thiệu dự án](#giới-thiệu-dự-án)
-- [Mục tiêu dự án](#mục-tiêu-dự-án)
-- [Đối tượng sử dụng và vai trò](#đối-tượng-sử-dụng-và-vai-trò)
-- [Chức năng hệ thống](#chức-năng-hệ-thống)
-- [Công nghệ sử dụng](#công-nghệ-sử-dụng)
-- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Giới thiệu](#giới-thiệu)
+- [Mục tiêu](#mục-tiêu)
+- [Đối tượng và vai trò](#đối-tượng-và-vai-trò)
+- [Trạng thái chức năng](#trạng-thái-chức-năng)
+- [Công nghệ](#công-nghệ)
+- [Cấu trúc repository](#cấu-trúc-repository)
 - [Yêu cầu môi trường](#yêu-cầu-môi-trường)
-- [Hướng dẫn cài đặt và chạy](#hướng-dẫn-cài-đặt-và-chạy)
-- [Cấu hình biến môi trường](#cấu-hình-biến-môi-trường)
+- [Cài đặt và chạy](#cài-đặt-và-chạy)
+- [Biến môi trường](#biến-môi-trường)
 - [Hướng dẫn sử dụng](#hướng-dẫn-sử-dụng)
-- [Kiểm thử](#kiểm-thử)
-- [Quy trình làm việc nhóm bằng GitHub](#quy-trình-làm-việc-nhóm-bằng-github)
+- [Kiểm tra và kiểm thử](#kiểm-tra-và-kiểm-thử)
+- [Quy trình Git và Pull Request](#quy-trình-git-và-pull-request)
 - [Thành viên nhóm](#thành-viên-nhóm)
 - [Hướng phát triển](#hướng-phát-triển)
 - [Bản quyền và ghi nhận](#bản-quyền-và-ghi-nhận)
-- [Thông tin cần bổ sung](#thông-tin-cần-bổ-sung)
 
-## Giới thiệu dự án
+## Giới thiệu
 
-DaNang Market là ý tưởng website rao vặt trực tuyến nhằm kết nối người mua và người bán tại thành phố Đà Nẵng. Định hướng của dự án là giúp người dùng đăng tin mua bán, tìm kiếm sản phẩm, xem thông tin tin đăng và liên hệ người bán trên cùng một nền tảng.
+DaNang Market hướng tới việc kết nối người mua và người bán trong phạm vi Đà Nẵng, hỗ trợ đăng tin, khám phá sản phẩm, tìm kiếm thông tin và liên hệ người bán. Đối tượng dự kiến gồm khách truy cập, người dùng đăng tin và quản trị viên. Mục tiêu là tổ chức thông tin rao vặt địa phương theo cách dễ tiếp cận và thuận tiện sử dụng.
 
-Đối tượng dự kiến gồm khách truy cập, người có nhu cầu mua hoặc bán và quản trị viên. Giá trị kỳ vọng là tập trung thông tin rao vặt trong phạm vi địa phương, giúp việc tìm kiếm và đăng tin thuận tiện hơn. Đây là mô tả mục tiêu; hiện chưa có mã nguồn để xác nhận website hoặc các luồng nghiệp vụ đã hoạt động.
+Hiện tại, repository mới có giao diện khởi tạo và endpoint kiểm tra API. Phần giới thiệu sản phẩm mô tả định hướng, không phải các nghiệp vụ đã hoàn thành.
 
-## Mục tiêu dự án
-
-Các mục tiêu theo đề bài của nhóm, chưa xác nhận đã được triển khai:
+## Mục tiêu
 
 - Xây dựng nền tảng rao vặt trực tuyến phục vụ khu vực Đà Nẵng.
-- Hỗ trợ đăng tin mua bán, tìm kiếm và lọc tin đăng.
+- Hỗ trợ đăng tin, tìm kiếm, lọc và xem chi tiết tin đăng.
 - Hướng tới quản lý tài khoản và tin đăng cá nhân.
-- Hướng tới chức năng quản trị và kiểm duyệt nội dung.
-- Thực hành quy trình phân tích, thiết kế, phát triển và kiểm thử phần mềm theo nhóm.
+- Hướng tới chức năng quản trị, kiểm duyệt và xử lý báo cáo.
+- Thực hành quy trình phân tích, thiết kế, phát triển, review và kiểm thử phần mềm theo nhóm.
 
-## Đối tượng sử dụng và vai trò
+## Đối tượng và vai trò
 
-Do chưa có mã nguồn, các vai trò dưới đây là vai trò dự kiến; quyền truy cập thực tế **[CẦN BỔ SUNG]**.
-
-| Vai trò dự kiến | Mục đích |
+| Vai trò | Trạng thái hiện tại |
 |---|---|
-| Khách truy cập | Tìm hiểu, tìm kiếm và xem tin đăng nếu các chức năng này được triển khai. |
-| Người dùng đã đăng ký | Đăng tin và quản lý tài khoản/tin đăng theo quyền được hệ thống triển khai. |
-| Quản trị viên | Quản lý hoặc kiểm duyệt hệ thống nếu có chức năng quản trị. |
+| Khách truy cập | Có thể xem trang chủ khởi tạo. Danh mục và tin đăng thật chưa có. |
+| Người dùng đã đăng ký | Đăng ký, đăng nhập và quản lý tài khoản chưa được triển khai. |
+| Người đăng tin | Tạo, sửa, xóa và quản lý tin chưa được triển khai. |
+| Quản trị viên | Quản lý người dùng, danh mục và kiểm duyệt chưa được triển khai. |
 
-## Chức năng hệ thống
+## Trạng thái chức năng
 
-### Đã xác minh
+### Đã triển khai trong scaffold
 
-Chưa xác minh được chức năng ứng dụng nào. Thư mục hiện tại chỉ có README, không có mã nguồn để kiểm tra.
+- Trang chủ responsive với điều hướng đến các khu vực trong trang.
+- Trạng thái kết nối API được hiển thị trên trang chủ.
+- API có endpoint `GET /api/health`.
+- Vite proxy các request `/api` đến API cục bộ.
+- Có lệnh phát triển, lint, typecheck và build cho các workspace.
 
-### Đang phát triển
+### Chưa triển khai
 
-Chưa có thông tin hoặc mã nguồn để xác định chức năng nào đang được phát triển. **[CẦN BỔ SUNG]**
+- Đăng ký, đăng nhập, đăng xuất và phân quyền.
+- Dữ liệu danh mục, danh sách/tìm kiếm/lọc tin và chi tiết tin.
+- Tạo, cập nhật, xóa, tải ảnh hoặc kiểm duyệt tin đăng.
+- Yêu thích, liên hệ người bán và báo cáo vi phạm.
+- Kết nối PostgreSQL, schema, migration và seed.
+- Bộ kiểm thử tự động.
 
-### Dự kiến phát triển
+Các nút đăng nhập/đăng tin hiện bị vô hiệu hóa có chủ đích; chúng chưa dẫn đến route chưa tồn tại.
 
-Các mục tiêu chức năng do nhóm nêu; không đồng nghĩa đã hoàn thành:
+## Công nghệ
 
-- **Khách truy cập:** xem trang chủ, danh mục và chi tiết tin; tìm kiếm, lọc hoặc sắp xếp tin đăng.
-- **Người dùng:** đăng ký, đăng nhập, đăng xuất; đăng tin, tải ảnh, chỉnh sửa/xóa và quản lý tin của mình.
-- **Tính năng tùy chọn:** lưu tin yêu thích và liên hệ người bán.
-- **Quản trị viên:** quản lý người dùng/danh mục; kiểm duyệt, duyệt, từ chối hoặc ẩn tin; xử lý báo cáo.
+Phiên bản thư viện dưới đây được xác minh từ manifest và lockfile hiện tại.
 
-Trạng thái từng chức năng cần được cập nhật sau khi có mã nguồn và xác minh từng luồng.
+| Thành phần | Công nghệ | Phiên bản | Vai trò |
+|---|---|---:|---|
+| Frontend | React | 19.3.1 | Xây dựng giao diện |
+| Công cụ frontend | Vite | 8.4.4 | Dev server và build |
+| Ngôn ngữ | TypeScript | 7.0.2 | Kiểu tĩnh cho frontend và API |
+| Backend | Node.js | 24.20.0 (được ghim trong `.nvmrc`) | Runtime API |
+| HTTP framework | Express | 5.3.0 | Endpoint REST ban đầu |
+| Cấu hình môi trường | dotenv | 16.6.1 | Đọc biến môi trường cho API |
+| Package manager | npm | 11.19.0 | Workspaces và lockfile |
+| Lint | oxlint | 1.98.0 | Kiểm tra mã nguồn |
+| Cơ sở dữ liệu dự kiến | PostgreSQL | Chưa chốt phiên bản/cấu hình | Chưa kết nối trong scaffold |
 
-## Công nghệ sử dụng
-
-Không có `package.json`, tệp cấu hình hoặc mã nguồn trong thư mục hiện tại; vì vậy không thể xác định công nghệ hoặc phiên bản thực tế.
-
-| Thành phần | Công nghệ | Phiên bản | Vai trò trong dự án |
-|---|---|---|---|
-| Framework / thư viện giao diện | [CẦN BỔ SUNG] | [CẦN BỔ SUNG] | Chưa xác minh |
-| Ngôn ngữ / runtime | [CẦN BỔ SUNG] | [CẦN BỔ SUNG] | Chưa xác minh |
-| Package manager | [CẦN BỔ SUNG] | [CẦN BỔ SUNG] | Chưa xác minh |
-| CSS / UI | [CẦN BỔ SUNG] | [CẦN BỔ SUNG] | Chưa xác minh |
-| Cơ sở dữ liệu / dịch vụ ngoài | [CẦN BỔ SUNG] | [CẦN BỔ SUNG] | Chưa xác minh |
-| Công cụ kiểm thử | [CẦN BỔ SUNG] | [CẦN BỔ SUNG] | Chưa xác minh |
-
-Chưa thêm huy hiệu công nghệ vì chưa có công nghệ nào được xác thực từ source code.
-
-## Cấu trúc thư mục
-
-Cây bên dưới là nội dung thực tế đã kiểm tra tại thư mục dự án:
+## Cấu trúc repository
 
 ```text
-cnpm_Nhom5_cuoiky-main/
+cnpm_Nhom5_cuoiky/
+├── apps/
+│   ├── api/
+│   │   ├── src/server.ts
+│   │   ├── .env.example
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   └── web/
+│       ├── src/
+│       │   ├── components/
+│       │   ├── features/home/
+│       │   ├── services/api.ts
+│       │   ├── App.tsx
+│       │   └── index.css
+│       ├── .gitignore
+│       ├── .oxlintrc.json
+│       ├── index.html
+│       ├── package.json
+│       ├── tsconfig.json
+│       ├── tsconfig.app.json
+│       ├── tsconfig.node.json
+│       └── vite.config.ts
+├── database/README.md
+├── docs/architecture.md
+├── .gitignore
+├── .nvmrc
+├── package.json
+├── package-lock.json
 └── README.md
 ```
 
-Chưa có các thư mục `src`, `app`, `pages`, `components`, `public`, `lib`, `services`, thư mục kiểm thử hoặc tệp cấu hình nào khác. Cấu trúc này có thể thay đổi khi nhóm bổ sung mã nguồn.
+- `apps/web`: ứng dụng React, component dùng chung, trang chủ và client gọi API.
+- `apps/api`: Express API và cấu hình TypeScript phía server.
+- `database/`: ghi nhận trạng thái và các quyết định database còn chờ nhóm thống nhất.
+- `docs/architecture.md`: kiến trúc và quy ước tích hợp ban đầu.
+- `package.json`: npm workspaces và các lệnh chạy chung.
 
 ## Yêu cầu môi trường
 
-Chưa thể xác định hệ điều hành, runtime, package manager, phiên bản Git hoặc dịch vụ bên ngoài cần thiết để chạy ứng dụng do chưa có mã nguồn và cấu hình.
+- Windows, macOS hoặc Linux có thể dùng nếu cài được runtime tương thích; hiện việc kiểm tra thực tế được thực hiện trên Windows.
+- Node.js `>=22.18.0`; phiên bản khuyến nghị/được ghim là `24.20.0`.
+- npm `11.19.0` và Git.
+- Visual Studio Code được khuyến nghị, không bắt buộc.
+- PostgreSQL chưa cần để chạy scaffold hiện tại; cần khi nhóm triển khai tích hợp dữ liệu.
 
-- Git và Visual Studio Code có thể được nhóm dùng cho quy trình phát triển, nhưng chưa được xác nhận là yêu cầu kỹ thuật của ứng dụng.
-- Phiên bản cụ thể: **[CẦN BỔ SUNG]**.
-- Cơ sở dữ liệu hoặc dịch vụ bên ngoài: **[CẦN BỔ SUNG]**.
+## Cài đặt và chạy
 
-## Hướng dẫn cài đặt và chạy
+Clone nhánh khởi tạo (khi nhánh này đã được push):
 
-**Chưa thể cung cấp lệnh clone, cài đặt, cấu hình, migration hoặc khởi động có thể chạy chính xác.** Thư mục hiện tại không phải Git repository, không có URL repository, manifest phụ thuộc, mã nguồn hoặc tệp môi trường mẫu. Tự đưa ra lệnh framework hoặc tên file cấu hình trong tình trạng này sẽ là suy đoán.
+```bash
+git clone --branch feature/project-bootstrap https://github.com/lenguyenanhtruc01-sys/cnpm_Nhom5_cuoiky.git
+cd cnpm_Nhom5_cuoiky
+npm ci
+```
 
-Sau khi nhóm bổ sung repository URL và source code, hoàn thiện các bước dưới đây bằng lệnh được xác minh từ repository:
+Sau khi clone hoặc chuyển sang nhánh có scaffold:
 
-1. **Clone repository:** URL repository **[CẦN BỔ SUNG]**.
-2. **Di chuyển vào thư mục dự án:** tên thư mục sau khi clone **[CẦN BỔ SUNG]**.
-3. **Cài đặt thư viện:** xác định package manager và lệnh theo manifest **[CẦN BỔ SUNG]**.
-4. **Tạo file môi trường:** hiện chưa có file mẫu `.env.example` hoặc file tương tự.
-5. **Cấu hình biến môi trường:** hiện chưa xác định biến nào.
-6. **Chuẩn bị cơ sở dữ liệu/dịch vụ:** chưa xác định dự án có sử dụng hay không.
-7. **Migration/seed:** chưa tìm thấy cấu hình hoặc lệnh tương ứng.
-8. **Khởi động dự án:** chưa có scripts để xác định lệnh chạy.
-9. **Mở website:** địa chỉ và cổng truy cập **[CẦN BỔ SUNG]**.
+1. Tạo file cấu hình API từ mẫu.
 
-Không chạy lệnh cài đặt hay khởi động nào trong lần kiểm tra này vì chưa có cấu hình dự án làm căn cứ.
+   PowerShell:
 
-## Cấu hình biến môi trường
+   ```powershell
+   Copy-Item apps/api/.env.example apps/api/.env
+   ```
 
-Không tìm thấy `.env`, `.env.example`, `.env.local.example` hoặc tệp mẫu môi trường nào. Tên biến, mục đích, tính bắt buộc và cách lấy giá trị đều **[CẦN BỔ SUNG]**. Không đưa thông tin bí mật vào README; khi bổ sung hướng dẫn, chỉ mô tả tên và ý nghĩa biến, không ghi giá trị thật.
+   macOS/Linux:
+
+   ```bash
+   cp apps/api/.env.example apps/api/.env
+   ```
+
+2. Khởi động frontend và API cùng lúc:
+
+   ```bash
+   npm run dev
+   ```
+
+3. Mở `http://localhost:5173`. API chạy tại `http://localhost:3001`; Vite chuyển tiếp `/api` đến API.
+
+Nếu cổng 5173 đang được sử dụng, Vite có thể chọn cổng khác và in địa chỉ trong terminal. Hiện không cần cấu hình database để chạy trang chủ và endpoint health.
+
+## Biến môi trường
+
+Mẫu cấu hình ở [`apps/api/.env.example`](./apps/api/.env.example). Không commit file `.env`.
+
+| Tên biến | Bắt buộc | Giá trị mặc định | Ý nghĩa |
+|---|---|---|---|
+| `PORT` | Không | `3001` | Cổng API; chỉ dùng số nguyên từ 1 đến 65535. |
+
+Không có thông tin bí mật trong file mẫu. Chưa có biến kết nối PostgreSQL vì API chưa kết nối cơ sở dữ liệu.
 
 ## Hướng dẫn sử dụng
 
-Chưa thể hướng dẫn thao tác trên website vì hiện chưa có ứng dụng để truy cập hoặc kiểm tra.
+- **Khách truy cập:** xem trang chủ và theo các liên kết đến khu vực danh mục/tin đăng trong trang. Các khu vực hiện hiển thị trạng thái chờ dữ liệu.
+- **Người dùng/người đăng tin:** các chức năng tài khoản và đăng tin chưa có; nút liên quan đang vô hiệu hóa.
+- **Quản trị viên:** chưa có giao diện hoặc API quản trị.
+- **Kiểm tra API:** gọi `GET http://localhost:3001/api/health`; khi hoạt động, API trả JSON có `status: "ok"`.
 
-- **Khách truy cập:** các thao tác xem, tìm kiếm và lọc cần xác minh sau khi có website.
-- **Người đăng ký/người đăng tin:** quy trình tài khoản, đăng tin, tải ảnh và quản lý tin cần xác minh.
-- **Quản trị viên:** quyền quản trị và quy trình kiểm duyệt cần xác minh.
+## Kiểm tra và kiểm thử
 
-## Kiểm thử
-
-- **Công cụ và lệnh kiểm thử:** chưa xác định; không tìm thấy cấu hình hoặc thư mục kiểm thử.
-- **Kết quả chạy:** chưa thực hiện kiểm thử; không có kết quả PASS/FAIL để báo cáo.
-- **Nhóm kiểm thử cần xem xét khi có mã nguồn:** xác thực và phân quyền; tạo/sửa/xóa tin; tìm kiếm/lọc; tải ảnh; kiểm duyệt; kiểm tra giao diện ở kích thước màn hình khác nhau.
-- **Cách chạy và xem kết quả:** **[CẦN BỔ SUNG]** theo công cụ kiểm thử được chọn trong repository.
-
-## Quy trình làm việc nhóm bằng GitHub
-
-Thư mục hiện tại chưa có `.git` và chưa xác định remote. Cần repository URL chính thức **[CẦN BỔ SUNG]** để ghi lệnh clone chính xác; README không đưa URL giả. Sau khi clone repository và cấu hình remote `origin`, có thể tạo branch, commit và push như sau:
+Các lệnh đã được khai báo:
 
 ```bash
-git checkout -b feature/homepage
-git add README.md
-git commit -m "docs: update project README"
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Chưa cấu hình test runner hoặc `npm test`; chưa có kết quả kiểm thử tự động để báo cáo. Có thể kiểm tra endpoint khi dev server đang chạy:
+
+```bash
+curl http://localhost:3001/api/health
+```
+
+## Quy trình Git và Pull Request
+
+`main` là nhánh ổn định. Tạo branch theo từng công việc, không push trực tiếp vào `main`:
+
+```bash
+git switch -c feature/homepage
+git add .
+git commit -m "feat: add homepage section"
 git push -u origin feature/homepage
 ```
 
-Các lệnh trên cần chạy bên trong bản clone có remote `origin`. Sau khi push, tạo Pull Request trên GitHub, yêu cầu thành viên review, xử lý góp ý và chỉ merge vào `main` khi đáp ứng quy ước của nhóm.
+Sau khi push, tạo Pull Request vào `main`, mô tả thay đổi và cách kiểm tra, nhờ thành viên review, xử lý góp ý rồi mới merge.
 
 Quy tắc branch đề xuất:
 
@@ -166,44 +226,32 @@ Quy tắc branch đề xuất:
 - `fix/ten-loi`
 - `docs/update-readme`
 
+Không đưa `.env`, mật khẩu, token hoặc khóa API vào commit.
+
 ## Thành viên nhóm
 
 | STT | Thành viên | Nhiệm vụ |
 |---:|---|---|
-| 1 | Trúc | Nhóm trưởng; xây dựng trang chủ, quản lý tiến độ, rà soát và tích hợp mã nguồn, hoàn thiện tài liệu. |
-| 2 | Uyên | Danh mục, danh sách tin, tìm kiếm và lọc. |
-| 3 | Trường Vy | Chi tiết tin đăng, yêu thích và liên hệ. |
-| 4 | Túc | Tài khoản, đăng tin và quản lý tin cá nhân. |
-| 5 | Bảo Duy | Cơ sở dữ liệu, nghiệp vụ quản trị và Unit Test. |
-| 6 | Hằng | Giao diện dùng chung, responsive và tài liệu. |
+| 1 | Trúc | Nhóm trưởng, trang chủ, rà soát và tích hợp mã nguồn |
+| 2 | Uyên | Danh mục, danh sách tin, tìm kiếm và lọc |
+| 3 | Trường Vy | Chi tiết tin đăng, yêu thích và liên hệ |
+| 4 | Túc | Tài khoản, đăng tin và quản lý tin cá nhân |
+| 5 | Bảo Duy | Cơ sở dữ liệu, nghiệp vụ quản trị và Unit Test |
+| 6 | Hằng | Giao diện dùng chung, responsive và tài liệu |
 
-Phân công trên là thông tin nhóm cung cấp, không xác nhận các module tương ứng đã hoàn thành.
+Phân công mô tả phạm vi nhóm; trạng thái từng module được cập nhật riêng khi có triển khai.
 
 ## Hướng phát triển
 
-Các ý tưởng mở rộng trong tương lai, chưa xác nhận đã được triển khai:
+Các hạng mục dự kiến, chưa triển khai:
 
-- Chat trực tuyến giữa người mua và người bán.
-- Thông báo về tin đăng.
-- Đánh giá người bán.
-- Báo cáo tin đăng vi phạm.
-- Bản đồ vị trí tin đăng.
-- Cải thiện trải nghiệm trên thiết bị di động.
+- Danh mục, tìm kiếm/lọc và trang chi tiết tin.
+- Tài khoản, đăng tin, quản lý tin cá nhân và kiểm duyệt.
+- PostgreSQL, schema/migration và hợp đồng API.
+- Yêu thích, liên hệ người bán và báo cáo tin.
+- Chat, thông báo, đánh giá người bán và bản đồ vị trí.
+- Tối ưu trải nghiệm trên thiết bị di động.
 
 ## Bản quyền và ghi nhận
 
-DaNang Market là dự án học tập do nhóm sinh viên tự phân tích, thiết kế và phát triển. Chợ Tốt ([chotot.com](https://www.chotot.com/mua-ban-da-nang)) chỉ được nêu là nguồn tham khảo về cách tổ chức giao diện và trải nghiệm người dùng. Dự án không tuyên bố liên kết với Chợ Tốt và không chủ trương sao chép mã nguồn, thương hiệu, hình ảnh hoặc nội dung được bảo hộ của website tham khảo.
-
-## Thông tin cần bổ sung
-
-Để README có thể hướng dẫn thành viên mới cài đặt và chạy ứng dụng, nhóm cần cung cấp:
-
-1. Repository GitHub chính thức và nhánh mặc định.
-2. Mã nguồn dự án cùng `package.json` hoặc manifest tương ứng.
-3. Framework, runtime và package manager/phiên bản đã chọn.
-4. Tệp cấu hình, scripts chạy, lint và build.
-5. Danh sách biến môi trường và file mẫu đã loại bỏ giá trị bí mật.
-6. Cơ sở dữ liệu/dịch vụ ngoài, hướng dẫn khởi tạo, migration và seed (nếu có).
-7. Chức năng đã hoàn thành, đang phát triển và còn dự kiến.
-8. Công cụ, lệnh và trạng thái kiểm thử thực tế.
-9. URL/cổng truy cập sau khi chạy và ảnh giao diện phù hợp (nếu có).
+DaNang Market là dự án học tập do nhóm sinh viên tự phân tích, thiết kế và phát triển. Chợ Tốt ([chotot.com](https://www.chotot.com/mua-ban-da-nang)) chỉ là nguồn tham khảo về cách tổ chức giao diện và trải nghiệm người dùng. Dự án không tuyên bố liên kết với Chợ Tốt và không sao chép mã nguồn, thương hiệu, hình ảnh hoặc nội dung được bảo hộ của website tham khảo.
