@@ -663,3 +663,44 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* =========================
+   LISTING SEARCH
+========================= */
+.listing-search {
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 24px;
+}
+
+/* =========================
+   SAMPLE LISTINGS GRID
+========================= */
+.sample-listings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  width: 100%;
+  align-items: stretch;
+}
+
+/* TABLET */
+@media (max-width: 800px) {
+  .sample-listings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 560px) {
+  .sample-listings-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .listing-search {
+    max-width: none;
+  }
+}

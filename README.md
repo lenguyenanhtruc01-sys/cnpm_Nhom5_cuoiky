@@ -50,14 +50,18 @@ Hiện tại, repository mới có giao diện khởi tạo và endpoint kiểm 
 
 ## Trạng thái chức năng
 
-### Đã triển khai trong scaffold
+### Đã triển khai
 
-- Trang chủ responsive với điều hướng đến các khu vực trong trang.
-- Trạng thái kết nối API được hiển thị trên trang chủ.
+- Trang chủ responsive, hỗ trợ bố cục trên desktop, tablet và mobile.
+- Các component giao diện dùng chung: Button, Input, ListingCard, FilterBar và Notification.
+- Chuẩn hóa màu sắc, kiểu chữ, khoảng cách, trạng thái hover, focus và disabled.
+- Hiển thị danh mục và tin đăng bằng dữ liệu mẫu (mock data).
+- Hỗ trợ tìm kiếm tin đăng theo từ khóa và lọc theo danh mục trên giao diện.
+- Hiển thị thông báo khi không tìm thấy tin đăng phù hợp.
+- Có placeholder khi tin đăng chưa có hình ảnh.
+- Hiển thị trạng thái kết nối API trên trang chủ.
 - API có endpoint `GET /api/health`.
 - Vite proxy các request `/api` đến API cục bộ.
-- Có lệnh phát triển, lint, typecheck và build cho các workspace.
-
 ### Chưa triển khai
 
 - Đăng ký, đăng nhập, đăng xuất và phân quyền.
@@ -98,10 +102,19 @@ cnpm_Nhom5_cuoiky/
 │   └── web/
 │       ├── src/
 │       │   ├── components/
+│       │   │   ├── Button.tsx
+│       │   │   ├── Input.tsx
+│       │   │   ├── ListingCard.tsx
+│       │   │   ├── FilterBar.tsx
+│       │   │   ├── Notification.tsx
+│       │   │   └── shared.css
 │       │   ├── features/home/
+│       │   │   ├── HomePage.tsx
+│       │   │   └── home.css
 │       │   ├── services/api.ts
 │       │   ├── App.tsx
-│       │   └── index.css
+│       │   ├── index.css
+│       │   └── main.tsx
 │       ├── .gitignore
 │       ├── .oxlintrc.json
 │       ├── index.html
@@ -110,8 +123,12 @@ cnpm_Nhom5_cuoiky/
 │       ├── tsconfig.app.json
 │       ├── tsconfig.node.json
 │       └── vite.config.ts
-├── database/README.md
-├── docs/architecture.md
+├── database/
+│   └── README.md
+├── docs/
+│   ├── architecture.md
+│   ├── ui-testing-checklist.md
+│   └── release-notes.md
 ├── .gitignore
 ├── .nvmrc
 ├── package.json
@@ -162,7 +179,7 @@ Sau khi clone hoặc chuyển sang nhánh có scaffold:
 2. Khởi động frontend và API cùng lúc:
 
    ```bash
-   npm run dev
+   npm.cmd run dev
    ```
 
 3. Mở `http://localhost:5173`. API chạy tại `http://localhost:3001`; Vite chuyển tiếp `/api` đến API.
@@ -201,6 +218,27 @@ Chưa cấu hình test runner hoặc `npm test`; chưa có kết quả kiểm th
 ```bash
 curl http://localhost:3001/api/health
 ```
+
+### Kiểm thử giao diện thủ công
+
+Đã kiểm tra trang chủ trên Google Chrome:
+
+| Thiết bị | Kích thước | Kết quả |
+|---|---|---|
+| Mobile | 377 × 812 | PASS |
+| Tablet | 768 × 1024 | PASS |
+| Desktop | 1440 × 900 | PASS |
+
+Các trường hợp đã kiểm tra:
+- Tìm kiếm bằng từ khóa Python.
+- Lọc theo danh mục Gia dụng.
+- Kết hợp tìm kiếm và lọc danh mục.
+- Hiển thị thông báo khi không có kết quả.
+- Kiểm tra bố cục danh sách tin đăng.
+
+Chi tiết xem tại `docs/ui-testing-checklist.md`.
+
+Lưu ý: Đây là kiểm thử thủ công trên trang chủ, chưa phải kiểm thử toàn bộ hệ thống.
 
 ## Quy trình Git và Pull Request
 
