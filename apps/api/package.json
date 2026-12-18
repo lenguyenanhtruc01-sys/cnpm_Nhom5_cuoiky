@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts",
-    "test": "cross-env NODE_ENV=test node --test test/listing-detail.test.ts test/auth-and-admin.test.ts listings.test.ts",
+    "test": "cross-env NODE_ENV=test node --test test/listing-detail.test.ts test/auth-and-admin.test.ts test/listings.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

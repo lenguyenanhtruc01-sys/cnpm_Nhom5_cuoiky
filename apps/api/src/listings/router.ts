@@ -52,9 +52,91 @@ function readBody(req: Request): Record<string, unknown> {
 // =====================================================
 
 listingsRouter.get('/', (_req, res) => {
-  return res.json({
-    items: listListings(),
-  })
+  const req = _req
+  const readNumber = (name: string): number | undefined => {
+    const raw = req.query[name]
+    if (typeof raw !== 'string' || !raw.trim()) return undefined
+    const value = Number(raw)
+    return Number.isFinite(value) ? value : undefined
+  }
+
+  const minPrice = readNumber('minPrice')
+  const maxPrice = readNumber('maxPrice')
+  const page = readNumber('page')
+  const pageSize = readNumber('pageSize')
+
+  if (
+    (req.query.minPrice !== undefined && minPrice === undefined) ||
+    (req.query.maxPrice !== undefined && maxPrice === undefined) ||
+    (req.query.page !== undefined && page === undefined) ||
+    (req.query.pageSize !== undefined && pageSize === undefined)
+  ) {
+    return res.status(400).json({
+      message: 'Tham số số trang hoặc khoảng giá không hợp lệ.',
+    })
+  }
+
+  if (minPrice !== undefined && minPrice < 0) {
+    return res.status(400).json({ message: 'Giá tối thiểu không hợp lệ.' })
+  }
+
+  if (maxPrice !== undefined && maxPrice < 0) {
+    return res.status(400).json({ message: 'Giá tối đa không hợp lệ.' })
+  }
+
+  if (
+    minPrice !== undefined &&
+    maxPrice !== undefined &&
+    minPrice > maxPrice
+  ) {
+    return res.status(400).json({
+      message: 'Giá tối thiểu không được lớn hơn giá tối đa.',
+    })
+  }
+
+  const sort = req.query.sort
+  if (
+    sort !== undefined &&
+    typeof sort === 'string' &&
+    !['newest', 'oldest', 'price_asc', 'price_desc'].includes(sort)
+  ) {
+    return res.status(400).json({ message: 'Kiểu sắp xếp không hợp lệ.' })
+  }
+
+  if (page !== undefined && (!Number.isInteger(page) || page < 1)) {
+    return res.status(400).json({ message: 'Số trang không hợp lệ.' })
+  }
+
+  if (
+    pageSize !== undefined &&
+    (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50)
+  ) {
+    return res.status(400).json({
+      message: 'Kích thước trang phải từ 1 đến 50.',
+    })
+  }
+
+  const readText = (name: string): string | undefined => {
+    const value = req.query[name]
+    return typeof value === 'string' ? value : undefined
+  }
+
+  return res.json(
+    listListings({
+      keyword: readText('keyword'),
+      category: readText('category'),
+      subcategory: readText('subcategory'),
+      location: readText('location'),
+      minPrice,
+      maxPrice,
+      sort:
+        typeof sort === 'string'
+          ? sort as 'newest' | 'oldest' | 'price_asc' | 'price_desc'
+          : 'newest',
+      page,
+      pageSize,
+    }),
+  )
 })
 
 // =====================================================
