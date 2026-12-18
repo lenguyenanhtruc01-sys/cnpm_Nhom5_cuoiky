@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="240" viewBox="0 0 1600 240">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9e5f8"/><stop offset=".65" stop-color="#e9f4fa"/><stop offset="1" stop-color="#f6f8fa"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#94c5e0"/><stop offset="1" stop-color="#d4eaf4"/></linearGradient>
+    <linearGradient id="bridge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2aa42"/><stop offset="1" stop-color="#b87529"/></linearGradient>
+  </defs>
+  <rect width="1600" height="240" fill="url(#sky)"/>
+  <circle cx="1320" cy="45" r="28" fill="#fff4d4" opacity=".9"/>
+  <path d="M0 132 65 101l43 18 53-40 60 53 48-30 59 28 55-43 57 32 57-23 58 32 55-34 54 28 48-25 56 33 52-22 54 25 46-28 58 26 52-35 58 29 55-25 59 30 53-26 53 29 65-32 54 28 53-27 58 33 55-23 59 26 62-30 55 35 58-21 52 30 65-27 60 25v44H0Z" fill="#b7d6e9" opacity=".72"/>
+  <g fill="#8caec4" opacity=".85">
+    <path d="M22 89h30v68H22zM28 72h18v17H28zM72 104h38v53H72zM118 62h26v95h-26zM154 95h34v62h-34zM205 82h30v75h-30zM256 111h42v46h-42zM315 84h24v73h-24zM360 98h33v59h-33zM420 73h29v84h-29zM469 100h42v57h-42zM526 86h27v71h-27zM585 110h36v47h-36zM657 82h25v75h-25zM704 98h36v59h-36zM770 75h29v82h-29zM823 108h39v49h-39zM896 85h26v72h-26zM946 103h40v54h-40zM1010 69h30v88h-30zM1068 97h38v60h-38zM1131 82h27v75h-27zM1180 106h40v51h-40zM1247 76h28v81h-28zM1301 94h37v63h-37zM1363 61h31v96h-31zM1422 95h41v62h-41zM1490 72h28v85h-28zM1536 91h42v66h-42z"/>
+  </g>
+  <g fill="#6f99b2" opacity=".8"><path d="M0 139h1600v12H0zM18 58h7v100h-7zM145 48h6v109h-6zM302 66h5v91h-5zM521 61h5v96h-5zM750 54h5v103h-5zM996 50h5v107h-5zM1234 55h5v102h-5zM1470 51h5v106h-5z"/></g>
+  <rect y="153" width="1600" height="87" fill="url(#water)"/>
+  <path d="M0 169c180-8 280 9 436 0s272-5 410 1 292 4 421-2 228-5 333 1" fill="none" stroke="#f8fdff" stroke-width="3" opacity=".8"/>
+  <path d="M0 194c185-6 295 8 460 1s281-7 411 0 287 8 442 0 200-4 287 0M0 222c180-7 315 7 485 0s245-6 393 1 303 7 434 0 206-5 288 0" fill="none" stroke="#effaff" stroke-width="2" opacity=".65"/>
+  <!-- Dragon Bridge silhouette -->
+  <path d="M815 159c68-84 135-84 204 0 60 73 117 75 175 0 53-68 112-78 183-14" fill="none" stroke="#c28a3e" stroke-width="10" stroke-linecap="round"/>
+  <path d="M815 159c68-84 135-84 204 0 60 73 117 75 175 0 53-68 112-78 183-14" fill="none" stroke="#f1c36e" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M780 159h680M835 160v18m73-58v58m72-20v20m90 0v-30m100-8v38m84-53v53m94-61v61m75-58v58" stroke="#a66d32" stroke-width="4" fill="none" opacity=".9"/>
+  <g fill="#b97836"><path d="M1418 119c22-17 44-18 64-8l-16 8 16 8-26 12-11-8-18 4-15-8z"/><path d="m1470 106 18-13 10 18-12 8z"/></g>
+  <path d="M0 155h1600v7H0z" fill="#789eb6" opacity=".45"/>
+</svg>

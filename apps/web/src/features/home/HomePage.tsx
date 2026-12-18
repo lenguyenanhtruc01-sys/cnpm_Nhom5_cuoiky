@@ -36,8 +36,8 @@ interface SampleListing {
 const categories = [
   'Đồ điện tử',
   'Thời trang',
-  'Gia dụng',
-  'Sách và học tập',
+  'Đồ gia dụng',
+  'Sách',
 ]
 
 const sampleListings: SampleListing[] = [
@@ -53,7 +53,7 @@ const sampleListings: SampleListing[] = [
     title: 'Bàn học gỗ nhỏ gọn',
     price: '450.000đ',
     location: 'Thanh Khê, Đà Nẵng',
-    category: 'Gia dụng',
+    category: 'Đồ gia dụng',
     description: 'Bàn học phù hợp phòng trọ sinh viên.',
     image: '',
   },
@@ -61,7 +61,7 @@ const sampleListings: SampleListing[] = [
     title: 'Sách lập trình Python',
     price: '80.000đ',
     location: 'Liên Chiểu, Đà Nẵng',
-    category: 'Sách và học tập',
+    category: 'Sách',
     description: 'Sách còn tốt, phù hợp người mới học.',
     image: '',
   },
@@ -351,7 +351,7 @@ export function HomePage() {
                 Khám phá danh mục ↗
               </InlineButton>
 
-              <a className="button button-outline" href="#listings">
+              <a className="button button-outline" href="#browse">
                 Xem tin đăng <span aria-hidden="true">↗</span>
               </a>
 
@@ -429,6 +429,17 @@ export function HomePage() {
               value={keyword}
               onChange={handleKeywordChange}
             />
+            <InlineButton
+              variant="outline"
+              onClick={() => {
+                const params = new URLSearchParams()
+                if (keyword.trim()) params.set('keyword', keyword.trim())
+                if (selectedCategory) params.set('category', selectedCategory)
+                window.location.hash = `browse?${params.toString()}`
+              }}
+            >
+              Tìm ở trang danh sách
+            </InlineButton>
           </div>
 
           {loadingList && <p>Đang tải tin đăng…</p>}

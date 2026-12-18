@@ -373,18 +373,93 @@ export function addContact(input: {
   return record
 }
 
-// Danh sách tin cho trang chủ
-export function listListings() {
-  return listings.map((listing) => ({
-    id: listing.id,
-    status: listing.status,
-    title: listing.title,
-    price: listing.price,
-    category: listing.category,
-    location: listing.location,
-    createdAt: listing.createdAt,
-    image: listing.images[0] ?? null,
-  }))
+export interface ListingQuery {
+  keyword?: string
+  category?: string
+  subcategory?: string
+  location?: string
+  minPrice?: number
+  maxPrice?: number
+  sort?: 'newest' | 'oldest' | 'price_asc' | 'price_desc'
+  page?: number
+  pageSize?: number
+}
+
+// Danh sách công khai có lọc, sắp xếp và phân trang.
+export function listListings(query: ListingQuery = {}) {
+  const keyword = query.keyword?.trim().toLowerCase() ?? ''
+  const category = query.category?.trim().toLowerCase() ?? ''
+  const subcategory = query.subcategory?.trim().toLowerCase() ?? ''
+  const location = query.location?.trim().toLowerCase() ?? ''
+  const page = Math.max(1, query.page ?? 1)
+  const pageSize = Math.max(1, Math.min(50, query.pageSize ?? 12))
+
+  const filtered = listings
+    .filter((listing) => listing.status === 'approved')
+    .filter((listing) =>
+      !keyword ||
+      `${listing.title} ${listing.description} ${listing.location}`
+        .toLowerCase()
+        .includes(keyword),
+    )
+    .filter((listing) =>
+      !category ||
+      listing.category.toLowerCase() === category,
+    )
+    // Danh mục con hiện chưa có cột riêng trong schema; lọc theo cụm từ trong tiêu đề/mô tả.
+    .filter((listing) =>
+      !subcategory ||
+      `${listing.title} ${listing.description}`.toLowerCase().includes(subcategory),
+    )
+    .filter((listing) =>
+      !location ||
+      listing.location.toLowerCase().includes(location),
+    )
+    .filter((listing) =>
+      query.minPrice === undefined || listing.price >= query.minPrice,
+    )
+    .filter((listing) =>
+      query.maxPrice === undefined || listing.price <= query.maxPrice,
+    )
+
+  switch (query.sort) {
+    case 'oldest':
+      filtered.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      break
+    case 'price_asc':
+      filtered.sort((a, b) => a.price - b.price)
+      break
+    case 'price_desc':
+      filtered.sort((a, b) => b.price - a.price)
+      break
+    default:
+      filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  const total = filtered.length
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const offset = (safePage - 1) * pageSize
+  const items = filtered
+    .slice(offset, offset + pageSize)
+    .map((listing) => ({
+      id: listing.id,
+      status: listing.status,
+      title: listing.title,
+      price: listing.price,
+      category: listing.category,
+      location: listing.location,
+      createdAt: listing.createdAt,
+      image: listing.images[0] ?? null,
+    }))
+
+  return {
+    items,
+    total,
+    page: safePage,
+    pageSize,
+    totalPages,
+  }
 }
 
 export function toDetail(listing: ListingRecord, user: string | null) {

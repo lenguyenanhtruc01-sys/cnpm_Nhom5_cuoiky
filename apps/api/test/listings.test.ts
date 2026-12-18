@@ -74,6 +74,52 @@ describe('Kiểm thử danh sách và chi tiết tin đăng', () => {
   })
 })
 
+describe('Tìm kiếm, lọc, sắp xếp và phân trang', () => {
+  it('TC01-bổ sung - Tìm từ khóa không phân biệt hoa thường', async () => {
+    const result = await api('/api/listings?keyword=laptop')
+    assert.equal(result.status, 200)
+    assert.ok((result.body.items as unknown[]).length > 0)
+  })
+
+  it('TC02-bổ sung - Lọc theo danh mục và khoảng giá', async () => {
+    const result = await api(
+      '/api/listings?category=%C4%90%E1%BB%93%20gia%20d%E1%BB%A5ng&minPrice=400000&maxPrice=5000000',
+    )
+    assert.equal(result.status, 200)
+    const items = result.body.items as Array<Record<string, unknown>>
+    assert.ok(items.every((item) => item.category === 'Đồ gia dụng'))
+    assert.ok(items.every((item) => Number(item.price) >= 400000))
+    assert.ok(items.every((item) => Number(item.price) <= 5000000))
+  })
+
+  it('TC02.1-bổ sung - Lọc danh mục con theo tiêu đề/mô tả', async () => {
+    const result = await api('/api/listings?category=%C4%90%E1%BB%93%20%C4%91i%E1%BB%87n%20t%E1%BB%AD&subcategory=Laptop')
+    assert.equal(result.status, 200)
+    const items = result.body.items as Array<Record<string, unknown>>
+    assert.ok(items.length > 0)
+    assert.ok(items.every((item) => String(item.title).toLowerCase().includes('laptop')))
+  })
+
+  it('TC03-bổ sung - Sắp xếp giá tăng dần', async () => {
+    const result = await api('/api/listings?sort=price_asc&pageSize=50')
+    assert.equal(result.status, 200)
+    const items = result.body.items as Array<Record<string, unknown>>
+    const prices = items.map((item) => Number(item.price))
+    assert.deepEqual(prices, [...prices].sort((a, b) => a - b))
+  })
+
+  it('TC04-bổ sung - Từ khóa không có kết quả', async () => {
+    const result = await api('/api/listings?keyword=khong-co-san-pham-nay')
+    assert.equal(result.status, 200)
+    assert.equal(result.body.total, 0)
+  })
+
+  it('TC05-bổ sung - Khoảng giá sai trả về 400', async () => {
+    const result = await api('/api/listings?minPrice=5000000&maxPrice=100000')
+    assert.equal(result.status, 400)
+  })
+})
+
 describe('Kiểm thử chức năng lưu tin yêu thích', () => {
   it('TC07 - Chưa đăng nhập không được lưu tin', async () => {
     const result = await api('/api/listings/1/favorite', {
