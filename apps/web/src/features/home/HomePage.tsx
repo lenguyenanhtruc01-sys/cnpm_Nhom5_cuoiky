@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { SiteFooter } from '../../components/SiteFooter'
+import { AccountListingsPage } from '../account/AccountListingsPage'
 import { SiteHeader } from '../../components/SiteHeader'
 import { fetchApiHealth, type ApiHealth } from '../../services/api'
 import { listingHref } from '../../services/listing-link'
@@ -555,6 +556,7 @@ export function HomePage() {
         </section>
       </main>
 
+      <AccountListingsPage />
       <SiteFooter />
     </div>
   )

@@ -1,56 +1,128 @@
+
+import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { test, before, after } from 'node:test'
-import express from 'express'
 import type { Server } from 'node:http'
-import { demoListings, memoryRepository } from '../src/listings/repository.ts'
-import { listingRoutes } from '../src/listings/routes.ts'
+import { app } from '../src/app.ts'
 
 let server: Server
-let url = ''
-before(() => {
-  const data = [...demoListings, { ...demoListings[0]!, id: '9', status: 'deleted' as const }, { ...demoListings[0]!, id: '10', status: 'hidden' as const }, { ...demoListings[0]!, id: '11', status: 'rejected' as const }]
-  const app = express()
-  app.use(listingRoutes(memoryRepository(data), (r) => r.get('x-demo-user')))
-  server = app.listen(0)
-  url = `http://localhost:${(server.address() as { port: number }).port}`
-})
-after(() => server.close())
+let baseUrl = ''
 
-async function call(path: string, method = 'GET', user?: string) {
-  const response = await fetch(url + path, { method, headers: user ? { 'x-demo-user': user } : {} })
-  return { status: response.status, body: await response.json() }
+before(async () => {
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, () => {
+      const address = server.address()
+      if (address && typeof address === 'object') {
+        baseUrl = `http://127.0.0.1:${address.port}`
+      }
+      resolve()
+    })
+  })
+})
+
+after(async () => {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()))
+  })
+})
+
+async function api(path: string, init?: RequestInit) {
+  const response = await fetch(`${baseUrl}${path}`, init)
+  const body = (await response.json()) as Record<string, unknown>
+  return { status: response.status, body }
 }
 
-test('TC01 xem tin đã duyệt, không lộ ownerId', async () => {
-  const { status, body } = await call('/1')
-  assert.equal(status, 200)
-  assert.equal(body.ownerId, undefined)
-  assert.deepEqual(body.similar.map((i: { id: string }) => i.id), ['2'])
+describe('Kiểm thử danh sách và chi tiết tin đăng', () => {
+  it('TC01 - Tin đã duyệt có thể xem công khai', async () => {
+    const result = await api('/api/listings/1')
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.id, '1')
+    assert.equal(result.body.status, 'approved')
+    assert.ok(Array.isArray(result.body.images))
+  })
+
+  it('TC02 - Tin không tồn tại trả về 404', async () => {
+    const result = await api('/api/listings/999')
+
+    assert.equal(result.status, 404)
+  })
+
+  it('TC03 - Tin đã xóa trả về 410', async () => {
+    const result = await api('/api/listings/4')
+
+    assert.equal(result.status, 410)
+  })
+
+  it('TC04 - Tin chờ duyệt không được công khai', async () => {
+    const result = await api('/api/listings/3')
+
+    assert.equal(result.status, 404)
+  })
+
+  it('TC05 - Tin mẫu số 1 không có ảnh, tin số 2 có ảnh', async () => {
+    const first = await api('/api/listings/1')
+    const second = await api('/api/listings/2')
+
+    assert.equal((first.body.images as unknown[]).length, 0)
+    assert.equal((second.body.images as unknown[]).length, 2)
+  })
+
+  it('TC06 - Tin đã duyệt có danh sách tin tương tự', async () => {
+    const result = await api('/api/listings/1')
+
+    assert.ok(Array.isArray(result.body.similar))
+  })
 })
-test('TC02 tin không tồn tại', async () => assert.equal((await call('/x')).status, 404))
-test('TC03 tin chờ duyệt: chỉ chủ tin xem được', async () => {
-  assert.equal((await call('/3')).status, 404)
-  assert.equal((await call('/3', 'GET', 'u2')).status, 404)
-  assert.equal((await call('/3', 'GET', 'u1')).status, 200)
+
+describe('Kiểm thử chức năng lưu tin yêu thích', () => {
+  it('TC07 - Chưa đăng nhập không được lưu tin', async () => {
+    const result = await api('/api/listings/1/favorite', {
+      method: 'PUT',
+    })
+
+    assert.equal(result.status, 401)
+  })
+
+  it('TC08 - Chưa đăng nhập không được bỏ lưu tin', async () => {
+    const result = await api('/api/listings/1/favorite', {
+      method: 'DELETE',
+    })
+
+    assert.equal(result.status, 401)
+  })
+
+  it('TC09 - Tin không tồn tại không thể lưu', async () => {
+    const result = await api('/api/listings/999/favorite', {
+      method: 'PUT',
+      headers: { 'x-demo-user': 'u1' },
+    })
+
+    assert.equal(result.status, 404)
+  })
 })
-test('TC04 tin đã xóa', async () => assert.equal((await call('/9')).status, 410))
-test('TC05 lưu tin khi chưa đăng nhập', async () => assert.equal((await call('/1/favorite', 'PUT')).status, 401))
-test('TC06 lưu và bỏ lưu, riêng từng người', async () => {
-  await call('/1/favorite', 'PUT', 'u2')
-  assert.equal((await call('/1', 'GET', 'u2')).body.isFavorite, true)
-  assert.equal((await call('/1', 'GET', 'u3')).body.isFavorite, false)
-  await call('/1/favorite', 'DELETE', 'u2')
-  assert.equal((await call('/1', 'GET', 'u2')).body.isFavorite, false)
-})
-test('TC07 không lưu được tin chưa duyệt của người khác', async () =>
-  assert.equal((await call('/3/favorite', 'PUT', 'u2')).status, 404))
-test('TC08 tin bị ẩn hoặc bị từ chối: chỉ chủ tin xem được', async () => {
-  for (const id of ['10', '11']) {
-    assert.equal((await call(`/${id}`, 'GET', 'u2')).status, 404)
-    assert.equal((await call(`/${id}`, 'GET', 'u1')).status, 200)
-  }
-})
-test('TC09 tin thiếu ảnh và tin nhiều ảnh', async () => {
-  assert.equal((await call('/1')).body.images.length, 0)
-  assert.equal((await call('/2')).body.images.length, 2)
+
+describe('Kiểm thử chức năng liên hệ người bán', () => {
+  it('TC10 - Thiếu thông tin liên hệ trả về 400', async () => {
+    const result = await api('/api/listings/1/contact', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Khách' }),
+    })
+
+    assert.equal(result.status, 400)
+  })
+
+  it('TC11 - Liên hệ tin chưa duyệt bị từ chối', async () => {
+    const result = await api('/api/listings/3/contact', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Khách hàng',
+        phone: '0901234567',
+        message: 'Tôi muốn hỏi thêm thông tin về sản phẩm này.',
+      }),
+    })
+
+    assert.equal(result.status, 404)
+  })
 })

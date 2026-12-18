@@ -1,4 +1,5 @@
 import express from 'express'
+import { checkDatabaseConnection } from './db.ts'
 import { adminRouter } from './admin/router.ts'
 import { authRouter } from './auth/router.ts'
 import { listingsRouter } from './listings/router.ts'
@@ -11,6 +12,26 @@ app.use(express.json({ limit: '10mb' }))
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
+})
+
+app.get('/api/health/db', async (_req, res) => {
+  try {
+    const database = await checkDatabaseConnection()
+
+    res.json({
+      status: 'ok',
+      message: 'Kết nối PostgreSQL thành công',
+      database: database?.database,
+      username: database?.username,
+    })
+  } catch (error) {
+    console.error('[Database health check]', error)
+
+    res.status(503).json({
+      status: 'error',
+      message: 'Không thể kết nối PostgreSQL',
+    })
+  }
 })
 
 app.get('/api/categories', (_req, res) => {

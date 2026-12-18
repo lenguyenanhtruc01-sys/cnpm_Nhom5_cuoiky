@@ -1,3 +1,4 @@
+
 import type { NextFunction, Request, Response } from 'express'
 import { verifyToken } from './crypto.ts'
 import { findUserById, type NguoiDung } from './store.ts'
@@ -6,23 +7,31 @@ export interface AuthenticatedRequest extends Request {
   currentUser?: NguoiDung
 }
 
-export function resolveCurrentUser(req: Request): NguoiDung | null {
+export async function resolveCurrentUser(
+  req: Request,
+): Promise<NguoiDung | null> {
   const authHeader = req.header('authorization')
+
   if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim()
     const payload = verifyToken(token)
-    if (payload) {
-      return findUserById(payload.sub) ?? null
-    }
-    return null
+
+    if (!payload) return null
+
+    return (await findUserById(payload.sub)) ?? null
   }
 
-  // Giữ tương thích với header x-demo-user dùng trong các test cũ
-  const demoUserId = req.header('x-demo-user')
-  if (demoUserId && demoUserId.trim().length > 0) {
-    const id = demoUserId.trim()
-    return (
-      findUserById(id) ?? {
+  // Header demo chỉ được hỗ trợ ngoài môi trường production.
+  if (process.env.NODE_ENV !== 'production') {
+    const demoUserId = req.header('x-demo-user')
+
+    if (demoUserId?.trim()) {
+      const id = demoUserId.trim()
+      const existingUser = await findUserById(id)
+
+      if (existingUser) return existingUser
+
+      return {
         maNguoiDung: id,
         hoTen: `Người dùng ${id}`,
         email: `${id}@danangmarket.local`,
@@ -32,41 +41,93 @@ export function resolveCurrentUser(req: Request): NguoiDung | null {
         trangThai: 'hoat_dong',
         ngayTao: new Date().toISOString(),
       }
-    )
+    }
   }
 
   return null
 }
 
-export function requireAuth(
-  req: AuthenticatedRequest,
+export async function requireAuth(
+  req: Request,
   res: Response,
   next: NextFunction,
-) {
-  const user = resolveCurrentUser(req)
-  if (!user) {
-    return res
-      .status(401)
-      .json({ message: 'Bạn cần đăng nhập để thực hiện thao tác này.' })
+): Promise<void> {
+  try {
+    const user = await resolveCurrentUser(req)
+
+    if (!user) {
+      res.status(401).json({
+        message: 'Bạn cần đăng nhập để thực hiện thao tác này.',
+      })
+      return
+    }
+
+    if (user.trangThai === 'bi_khoa') {
+      res.status(403).json({
+        message: 'Tài khoản của bạn đã bị khóa.',
+      })
+      return
+    }
+
+    ;(req as AuthenticatedRequest).currentUser = user
+    next()
+  } catch (error) {
+    next(error)
   }
-  if (user.trangThai === 'bi_khoa') {
-    return res.status(403).json({ message: 'Tài khoản của bạn đã bị khóa.' })
-  }
-  req.currentUser = user
-  return next()
 }
 
-export function requireAdmin(
-  req: AuthenticatedRequest,
+export async function optionalAuth(
+  req: Request,
   res: Response,
   next: NextFunction,
-) {
-  return requireAuth(req, res, () => {
-    if (req.currentUser?.vaiTro !== 'quan_tri_vien') {
-      return res
-        .status(403)
-        .json({ message: 'Chỉ quản trị viên mới có quyền thực hiện thao tác này.' })
+): Promise<void> {
+  try {
+    const user = await resolveCurrentUser(req)
+    const authHeader = req.header('authorization')
+
+    if (
+      authHeader &&
+      authHeader.toLowerCase().startsWith('bearer ') &&
+      !user
+    ) {
+      res.status(401).json({
+        message: 'Phiên đăng nhập không hợp lệ.',
+      })
+      return
     }
-    return next()
+
+    if (user?.trangThai === 'bi_khoa') {
+      res.status(403).json({
+        message: 'Tài khoản của bạn đã bị khóa.',
+      })
+      return
+    }
+
+    if (user) {
+      ;(req as AuthenticatedRequest).currentUser = user
+    }
+
+    next()
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function requireAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  await requireAuth(req, res, () => {
+    const user = (req as AuthenticatedRequest).currentUser
+
+    if (user?.vaiTro !== 'quan_tri_vien') {
+      res.status(403).json({
+        message: 'Chỉ quản trị viên mới có quyền thực hiện thao tác này.',
+      })
+      return
+    }
+
+    next()
   })
 }

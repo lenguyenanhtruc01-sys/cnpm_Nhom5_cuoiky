@@ -1,9 +1,12 @@
+
 import { Router, type Request } from 'express'
+
 import {
   requireAuth,
-  resolveCurrentUser,
+  optionalAuth,
   type AuthenticatedRequest,
 } from '../auth/middleware.ts'
+
 import {
   addContact,
   addReport,
@@ -20,233 +23,583 @@ import {
 
 export const listingsRouter = Router()
 
+// Lấy mã người dùng đã được middleware xác thực.
 function currentUserId(req: Request): string | null {
-  return resolveCurrentUser(req)?.maNguoiDung ?? null
+  return (
+    (req as AuthenticatedRequest).currentUser?.maNguoiDung ?? null
+  )
 }
 
+// Lấy mã tin đăng và kiểm tra kiểu dữ liệu.
+function getListingId(req: Request): string | null {
+  const id = req.params.id
+
+  if (typeof id !== 'string' || !id.trim()) {
+    return null
+  }
+
+  return id.trim()
+}
+
+// Đọc dữ liệu gửi lên từ request.
 function readBody(req: Request): Record<string, unknown> {
   return (req.body ?? {}) as Record<string, unknown>
 }
 
-// Danh sách tin cho trang chủ
+// =====================================================
+// 1. DANH SÁCH TIN ĐĂNG
+// GET /api/listings
+// =====================================================
+
 listingsRouter.get('/', (_req, res) => {
-  res.json({ items: listListings() })
-})
-
-// Danh sách tin của người dùng đang đăng nhập (phục vụ module Tin của tôi - Túc)
-listingsRouter.get('/mine', requireAuth, (req: AuthenticatedRequest, res) => {
-  return res.json({ items: listMyListings(req.currentUser!.maNguoiDung) })
-})
-
-// Đăng tin mới (mặc định trạng thái pending - chờ quản trị viên duyệt)
-listingsRouter.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
-  const body = readBody(req)
-  const title = typeof body.title === 'string' ? body.title.trim() : ''
-  const description =
-    typeof body.description === 'string' ? body.description.trim() : ''
-  const category = typeof body.category === 'string' ? body.category.trim() : ''
-  const location = typeof body.location === 'string' ? body.location.trim() : ''
-  const price = Number(body.price)
-  const images = Array.isArray(body.images)
-    ? body.images.filter((item): item is string => typeof item === 'string')
-    : []
-
-  if (title.length < 8) {
-    return res
-      .status(400)
-      .json({ message: 'Tiêu đề tin đăng cần ít nhất 8 ký tự.' })
-  }
-  if (!Number.isFinite(price) || price < 0) {
-    return res.status(400).json({ message: 'Giá sản phẩm không hợp lệ.' })
-  }
-  if (!category) {
-    return res.status(400).json({ message: 'Vui lòng chọn danh mục.' })
-  }
-  if (!location) {
-    return res.status(400).json({ message: 'Vui lòng chọn khu vực.' })
-  }
-  if (description.length < 10) {
-    return res
-      .status(400)
-      .json({ message: 'Mô tả sản phẩm cần ít nhất 10 ký tự.' })
-  }
-
-  const user = req.currentUser!
-  const created = createListing({
-    ownerId: user.maNguoiDung,
-    sellerName: user.hoTen,
-    sellerPhone: user.soDienThoai,
-    title,
-    price,
-    description,
-    category,
-    location,
-    images,
+  return res.json({
+    items: listListings(),
   })
-
-  return res.status(201).json(created)
 })
 
-listingsRouter.get('/:id', (req, res) => {
-  const listing = findListing(req.params.id)
+// =====================================================
+// 2. DANH SÁCH TIN CỦA TÔI
+// GET /api/listings/mine
+// Yêu cầu đăng nhập.
+// =====================================================
+
+listingsRouter.get(
+  '/mine',
+  requireAuth,
+  (req: AuthenticatedRequest, res) => {
+    const user = req.currentUser
+
+    if (!user) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để xem tin của mình.',
+      })
+    }
+
+    return res.json({
+      items: listMyListings(user.maNguoiDung),
+    })
+  },
+)
+
+// =====================================================
+// 3. ĐĂNG TIN MỚI
+// POST /api/listings
+// Tin mới có trạng thái chờ duyệt.
+// =====================================================
+
+listingsRouter.post(
+  '/',
+  requireAuth,
+  (req: AuthenticatedRequest, res) => {
+    const user = req.currentUser
+
+    if (!user) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để đăng tin.',
+      })
+    }
+
+    const body = readBody(req)
+
+    const title =
+      typeof body.title === 'string' ? body.title.trim() : ''
+
+    const description =
+      typeof body.description === 'string'
+        ? body.description.trim()
+        : ''
+
+    const category =
+      typeof body.category === 'string'
+        ? body.category.trim()
+        : ''
+
+    const location =
+      typeof body.location === 'string'
+        ? body.location.trim()
+        : ''
+
+    const price = Number(body.price)
+
+    const images = Array.isArray(body.images)
+      ? body.images.filter(
+          (item): item is string => typeof item === 'string',
+        )
+      : []
+
+    if (title.length < 8) {
+      return res.status(400).json({
+        message: 'Tiêu đề tin đăng cần ít nhất 8 ký tự.',
+      })
+    }
+
+    if (!Number.isFinite(price) || price < 0) {
+      return res.status(400).json({
+        message: 'Giá sản phẩm không hợp lệ.',
+      })
+    }
+
+    if (!category) {
+      return res.status(400).json({
+        message: 'Vui lòng chọn danh mục.',
+      })
+    }
+
+    if (!location) {
+      return res.status(400).json({
+        message: 'Vui lòng chọn khu vực.',
+      })
+    }
+
+    if (description.length < 10) {
+      return res.status(400).json({
+        message: 'Mô tả sản phẩm cần ít nhất 10 ký tự.',
+      })
+    }
+
+    const created = createListing({
+      ownerId: user.maNguoiDung,
+      sellerName: user.hoTen,
+      sellerPhone: user.soDienThoai,
+      title,
+      price,
+      description,
+      category,
+      location,
+      images,
+    })
+
+    return res.status(201).json(created)
+  },
+)
+
+// =====================================================
+// 4. XEM CHI TIẾT TIN ĐĂNG
+// GET /api/listings/:id
+// Người chưa đăng nhập chỉ xem được tin đã duyệt.
+// =====================================================
+
+listingsRouter.get('/:id', optionalAuth, (req, res) => {
+  const listingId = getListingId(req)
+
+  if (!listingId) {
+    return res.status(400).json({
+      message: 'Mã tin đăng không hợp lệ.',
+    })
+  }
+
+  const listing = findListing(listingId)
+
   if (!listing) {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
+    return res.status(404).json({
+      message: 'Tin đăng không tồn tại.',
+    })
   }
+
   if (listing.status === 'deleted') {
-    return res.status(410).json({ message: 'Tin đăng đã bị xóa.' })
+    return res.status(410).json({
+      message: 'Tin đăng đã bị xóa.',
+    })
   }
-  const user = currentUserId(req)
-  if (listing.status !== 'approved' && !isOwner(listing, user)) {
-    return res
-      .status(404)
-      .json({ message: 'Tin đăng không tồn tại hoặc chưa được công khai.' })
+
+  const userId = currentUserId(req)
+
+  if (
+    listing.status !== 'approved' &&
+    !isOwner(listing, userId)
+  ) {
+    return res.status(404).json({
+      message: 'Tin đăng không tồn tại hoặc chưa được công khai.',
+    })
   }
-  return res.json(toDetail(listing, user))
+
+  return res.json(toDetail(listing, userId))
 })
 
-listingsRouter.patch('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-  const listing = findListing(req.params.id)
-  if (!listing) {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
-  }
-  if (listing.status === 'deleted') {
-    return res.status(410).json({ message: 'Tin đăng đã bị xóa.' })
-  }
-  if (!isOwner(listing, req.currentUser!.maNguoiDung)) {
-    return res
-      .status(403)
-      .json({ message: 'Bạn không có quyền sửa tin đăng của người khác.' })
-  }
+// =====================================================
+// 5. SỬA TIN ĐĂNG
+// PATCH /api/listings/:id
+// Chỉ chủ sở hữu mới được sửa.
+// =====================================================
 
-  const body = readBody(req)
-  const title =
-    typeof body.title === 'string' ? body.title.trim() : undefined
-  const description =
-    typeof body.description === 'string' ? body.description.trim() : undefined
-  const category =
-    typeof body.category === 'string' ? body.category.trim() : undefined
-  const location =
-    typeof body.location === 'string' ? body.location.trim() : undefined
-  const price = body.price !== undefined ? Number(body.price) : undefined
-  const images = Array.isArray(body.images)
-    ? body.images.filter((item): item is string => typeof item === 'string')
-    : undefined
+listingsRouter.patch(
+  '/:id',
+  requireAuth,
+  (req: AuthenticatedRequest, res) => {
+    const listingId = getListingId(req)
 
-  if (title !== undefined && title.length < 8) {
-    return res
-      .status(400)
-      .json({ message: 'Tiêu đề tin đăng cần ít nhất 8 ký tự.' })
-  }
-  if (price !== undefined && (!Number.isFinite(price) || price < 0)) {
-    return res.status(400).json({ message: 'Giá sản phẩm không hợp lệ.' })
-  }
-  if (description !== undefined && description.length < 10) {
-    return res
-      .status(400)
-      .json({ message: 'Mô tả sản phẩm cần ít nhất 10 ký tự.' })
-  }
+    if (!listingId) {
+      return res.status(400).json({
+        message: 'Mã tin đăng không hợp lệ.',
+      })
+    }
 
-  const updated = updateListing(listing.id, {
-    title,
-    price,
-    description,
-    category,
-    location,
-    images,
-  })
-  return res.json(updated)
-})
+    const user = req.currentUser
 
-listingsRouter.delete('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-  const listing = findListing(req.params.id)
-  if (!listing) {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
-  }
-  if (listing.status === 'deleted') {
-    return res.status(410).json({ message: 'Tin đăng đã bị xóa.' })
-  }
-  if (!isOwner(listing, req.currentUser!.maNguoiDung)) {
-    return res
-      .status(403)
-      .json({ message: 'Bạn không có quyền xóa tin đăng của người khác.' })
-  }
+    if (!user) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để sửa tin.',
+      })
+    }
 
-  softDeleteListing(listing.id)
-  return res.json({ message: 'Đã xóa tin đăng.' })
-})
+    const listing = findListing(listingId)
 
-listingsRouter.put('/:id/favorite', (req, res) => {
-  const user = currentUserId(req)
-  if (!user) {
-    return res.status(401).json({ message: 'Bạn cần đăng nhập để lưu tin.' })
-  }
-  const listing = findListing(req.params.id)
-  if (!listing) {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
-  }
-  if (listing.status === 'deleted') {
-    return res.status(410).json({ message: 'Tin đăng đã bị xóa.' })
-  }
-  if (listing.status !== 'approved' && !isOwner(listing, user)) {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
-  }
-  setFavorite(user, listing.id, true)
-  return res.json({ isFavorite: true })
-})
+    if (!listing) {
+      return res.status(404).json({
+        message: 'Tin đăng không tồn tại.',
+      })
+    }
 
-listingsRouter.delete('/:id/favorite', (req, res) => {
-  const user = currentUserId(req)
-  if (!user) {
-    return res.status(401).json({ message: 'Bạn cần đăng nhập để lưu tin.' })
-  }
-  setFavorite(user, req.params.id, false)
-  return res.json({ isFavorite: false })
-})
+    if (listing.status === 'deleted') {
+      return res.status(410).json({
+        message: 'Tin đăng đã bị xóa.',
+      })
+    }
+
+    if (!isOwner(listing, user.maNguoiDung)) {
+      return res.status(403).json({
+        message: 'Bạn không có quyền sửa tin đăng của người khác.',
+      })
+    }
+
+    const body = readBody(req)
+
+    const title =
+      typeof body.title === 'string'
+        ? body.title.trim()
+        : undefined
+
+    const description =
+      typeof body.description === 'string'
+        ? body.description.trim()
+        : undefined
+
+    const category =
+      typeof body.category === 'string'
+        ? body.category.trim()
+        : undefined
+
+    const location =
+      typeof body.location === 'string'
+        ? body.location.trim()
+        : undefined
+
+    const price =
+      body.price !== undefined
+        ? Number(body.price)
+        : undefined
+
+    const images = Array.isArray(body.images)
+      ? body.images.filter(
+          (item): item is string => typeof item === 'string',
+        )
+      : undefined
+
+    if (title !== undefined && title.length < 8) {
+      return res.status(400).json({
+        message: 'Tiêu đề tin đăng cần ít nhất 8 ký tự.',
+      })
+    }
+
+    if (
+      price !== undefined &&
+      (!Number.isFinite(price) || price < 0)
+    ) {
+      return res.status(400).json({
+        message: 'Giá sản phẩm không hợp lệ.',
+      })
+    }
+
+    if (
+      description !== undefined &&
+      description.length < 10
+    ) {
+      return res.status(400).json({
+        message: 'Mô tả sản phẩm cần ít nhất 10 ký tự.',
+      })
+    }
+
+    if (category !== undefined && !category) {
+      return res.status(400).json({
+        message: 'Vui lòng chọn danh mục.',
+      })
+    }
+
+    if (location !== undefined && !location) {
+      return res.status(400).json({
+        message: 'Vui lòng chọn khu vực.',
+      })
+    }
+
+    const updated = updateListing(listing.id, {
+      title,
+      price,
+      description,
+      category,
+      location,
+      images,
+    })
+
+    return res.json(updated)
+  },
+)
+
+// =====================================================
+// 6. XÓA TIN ĐĂNG
+// DELETE /api/listings/:id
+// Chỉ chủ sở hữu mới được xóa.
+// =====================================================
+
+listingsRouter.delete(
+  '/:id',
+  requireAuth,
+  (req: AuthenticatedRequest, res) => {
+    const listingId = getListingId(req)
+
+    if (!listingId) {
+      return res.status(400).json({
+        message: 'Mã tin đăng không hợp lệ.',
+      })
+    }
+
+    const user = req.currentUser
+
+    if (!user) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để xóa tin.',
+      })
+    }
+
+    const listing = findListing(listingId)
+
+    if (!listing) {
+      return res.status(404).json({
+        message: 'Tin đăng không tồn tại.',
+      })
+    }
+
+    if (listing.status === 'deleted') {
+      return res.status(410).json({
+        message: 'Tin đăng đã bị xóa.',
+      })
+    }
+
+    if (!isOwner(listing, user.maNguoiDung)) {
+      return res.status(403).json({
+        message: 'Bạn không có quyền xóa tin đăng của người khác.',
+      })
+    }
+
+    softDeleteListing(listing.id)
+
+    return res.json({
+      message: 'Đã xóa tin đăng.',
+    })
+  },
+)
+
+// =====================================================
+// 7. LƯU TIN YÊU THÍCH
+// PUT /api/listings/:id/favorite
+// =====================================================
+
+listingsRouter.put(
+  '/:id/favorite',
+  optionalAuth,
+  (req, res) => {
+    const userId = currentUserId(req)
+
+    if (!userId) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để lưu tin.',
+      })
+    }
+
+    const listingId = getListingId(req)
+
+    if (!listingId) {
+      return res.status(400).json({
+        message: 'Mã tin đăng không hợp lệ.',
+      })
+    }
+
+    const listing = findListing(listingId)
+
+    if (!listing) {
+      return res.status(404).json({
+        message: 'Tin đăng không tồn tại.',
+      })
+    }
+
+    if (listing.status === 'deleted') {
+      return res.status(410).json({
+        message: 'Tin đăng đã bị xóa.',
+      })
+    }
+
+    if (
+      listing.status !== 'approved' &&
+      !isOwner(listing, userId)
+    ) {
+      return res.status(404).json({
+        message: 'Tin đăng không tồn tại.',
+      })
+    }
+
+    setFavorite(userId, listing.id, true)
+
+    return res.json({
+      isFavorite: true,
+    })
+  },
+)
+
+// =====================================================
+// 8. BỎ LƯU TIN YÊU THÍCH
+// DELETE /api/listings/:id/favorite
+// =====================================================
+
+listingsRouter.delete(
+  '/:id/favorite',
+  optionalAuth,
+  (req, res) => {
+    const userId = currentUserId(req)
+
+    if (!userId) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để lưu tin.',
+      })
+    }
+
+    const listingId = getListingId(req)
+
+    if (!listingId) {
+      return res.status(400).json({
+        message: 'Mã tin đăng không hợp lệ.',
+      })
+    }
+
+    setFavorite(userId, listingId, false)
+
+    return res.json({
+      isFavorite: false,
+    })
+  },
+)
+
+// =====================================================
+// 9. LIÊN HỆ NGƯỜI ĐĂNG TIN
+// POST /api/listings/:id/contact
+// =====================================================
 
 listingsRouter.post('/:id/contact', (req, res) => {
-  const listing = findListing(req.params.id)
-  if (!listing || listing.status !== 'approved') {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
+  const listingId = getListingId(req)
+
+  if (!listingId) {
+    return res.status(400).json({
+      message: 'Mã tin đăng không hợp lệ.',
+    })
   }
+
+  const listing = findListing(listingId)
+
+  if (!listing || listing.status !== 'approved') {
+    return res.status(404).json({
+      message: 'Tin đăng không tồn tại.',
+    })
+  }
+
   const body = readBody(req)
-  const name = typeof body.name === 'string' ? body.name.trim() : ''
-  const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
-  const message = typeof body.message === 'string' ? body.message.trim() : ''
+
+  const name =
+    typeof body.name === 'string' ? body.name.trim() : ''
+
+  const phone =
+    typeof body.phone === 'string' ? body.phone.trim() : ''
+
+  const message =
+    typeof body.message === 'string'
+      ? body.message.trim()
+      : ''
 
   if (name.length < 2) {
-    return res
-      .status(400)
-      .json({ message: 'Vui lòng nhập tên (ít nhất 2 ký tự).' })
+    return res.status(400).json({
+      message: 'Vui lòng nhập tên (ít nhất 2 ký tự).',
+    })
   }
+
   if (!/^[0-9+\s.-]{8,15}$/.test(phone)) {
-    return res.status(400).json({ message: 'Số điện thoại không hợp lệ.' })
+    return res.status(400).json({
+      message: 'Số điện thoại không hợp lệ.',
+    })
   }
+
   if (message.length < 10) {
-    return res
-      .status(400)
-      .json({ message: 'Nội dung liên hệ cần ít nhất 10 ký tự.' })
+    return res.status(400).json({
+      message: 'Nội dung liên hệ cần ít nhất 10 ký tự.',
+    })
   }
 
-  const record = addContact({ listingId: listing.id, name, phone, message })
-  return res.status(201).json({ id: record.id })
-})
-
-listingsRouter.post('/:id/report', (req, res) => {
-  const listing = findListing(req.params.id)
-  if (!listing || listing.status !== 'approved') {
-    return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
-  }
-  const body = readBody(req)
-  const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
-  if (reason.length < 5) {
-    return res
-      .status(400)
-      .json({ message: 'Vui lòng nhập lý do báo cáo (ít nhất 5 ký tự).' })
-  }
-  const report = addReport({
+  const record = addContact({
     listingId: listing.id,
-    reporterId: currentUserId(req),
-    reason,
+    name,
+    phone,
+    message,
   })
-  return res.status(201).json({ id: report.id, status: report.status })
+
+  return res.status(201).json({
+    id: record.id,
+  })
 })
+
+// =====================================================
+// 10. BÁO CÁO TIN ĐĂNG
+// POST /api/listings/:id/report
+// Có thể báo cáo khi đã đăng nhập hoặc chưa đăng nhập.
+// =====================================================
+
+listingsRouter.post(
+  '/:id/report',
+  optionalAuth,
+  (req, res) => {
+    const listingId = getListingId(req)
+
+    if (!listingId) {
+      return res.status(400).json({
+        message: 'Mã tin đăng không hợp lệ.',
+      })
+    }
+
+    const listing = findListing(listingId)
+
+    if (!listing || listing.status !== 'approved') {
+      return res.status(404).json({
+        message: 'Tin đăng không tồn tại.',
+      })
+    }
+
+    const body = readBody(req)
+
+    const reason =
+      typeof body.reason === 'string'
+        ? body.reason.trim()
+        : ''
+
+    if (reason.length < 5) {
+      return res.status(400).json({
+        message: 'Vui lòng nhập lý do báo cáo (ít nhất 5 ký tự).',
+      })
+    }
+
+    const report = addReport({
+      listingId: listing.id,
+      reporterId: currentUserId(req),
+      reason,
+    })
+
+    return res.status(201).json({
+      id: report.id,
+      status: report.status,
+    })
+  },
+)
