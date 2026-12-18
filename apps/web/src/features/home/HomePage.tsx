@@ -1,8 +1,49 @@
+
 import { useEffect, useState } from 'react'
 import { SiteFooter } from '../../components/SiteFooter'
 import { SiteHeader } from '../../components/SiteHeader'
+import { Button } from '../../components/Button'
+import { Input } from '../../components/Input'
+import { ListingCard } from '../../components/ListingCard'
+import { FilterBar } from '../../components/FilterBar'
+import { Notification } from '../../components/Notification'
 import { fetchApiHealth, type ApiHealth } from '../../services/api'
+import '../../components/shared.css'
 import './home.css'
+
+const categories = [
+  'Đồ điện tử',
+  'Thời trang',
+  'Gia dụng',
+  'Sách và học tập',
+]
+
+const sampleListings = [
+  {
+    title: 'Tai nghe Bluetooth không dây',
+    price: '350.000đ',
+    location: 'Hải Châu, Đà Nẵng',
+    category: 'Đồ điện tử',
+    description: 'Tai nghe còn mới, sử dụng tốt.',
+    image: '',
+  },
+  {
+    title: 'Bàn học gỗ nhỏ gọn',
+    price: '450.000đ',
+    location: 'Thanh Khê, Đà Nẵng',
+    category: 'Gia dụng',
+    description: 'Bàn học phù hợp phòng trọ sinh viên.',
+    image: '',
+  },
+  {
+    title: 'Sách lập trình Python',
+    price: '80.000đ',
+    location: 'Liên Chiểu, Đà Nẵng',
+    category: 'Sách và học tập',
+    description: 'Sách còn tốt, phù hợp người mới học.',
+    image: '',
+  },
+]
 
 function ApiStatus({ health }: { health: ApiHealth | 'checking' }) {
   if (health === 'checking') {
@@ -33,26 +74,39 @@ function ApiStatus({ health }: { health: ApiHealth | 'checking' }) {
 
 export function HomePage() {
   const [health, setHealth] = useState<ApiHealth | 'checking'>('checking')
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [keyword, setKeyword] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
 
-    void fetchApiHealth(controller.signal).then((result) => {
-      setHealth(result)
-    }).catch((error: unknown) => {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return
-      }
+    void fetchApiHealth(controller.signal)
+      .then((result) => setHealth(result))
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return
+        }
 
-      setHealth({
-        status: 'unavailable',
-        message:
-          error instanceof Error ? error.message : 'Không thể kết nối API',
+        setHealth({
+          status: 'unavailable',
+          message:
+            error instanceof Error ? error.message : 'Không thể kết nối API',
+        })
       })
-    })
 
     return () => controller.abort()
   }, [])
+
+  const filteredListings = sampleListings.filter((listing) => {
+    const matchesCategory =
+      selectedCategory === '' || listing.category === selectedCategory
+
+    const matchesKeyword = `${listing.title} ${listing.location}`
+      .toLowerCase()
+      .includes(keyword.toLowerCase())
+
+    return matchesCategory && matchesKeyword
+  })
 
   return (
     <div className="page-shell" id="home">
@@ -65,19 +119,30 @@ export function HomePage() {
               <span className="eyebrow-line" />
               Chợ địa phương của bạn
             </div>
+
             <h1 id="hero-title">
               Mua bán dễ dàng,
               <br />
               <span>ngay tại Đà Nẵng.</span>
             </h1>
+
             <p className="hero-description">
               Một nơi để cộng đồng Đà Nẵng kết nối, tìm kiếm và trao đổi những
               món đồ hữu ích.
             </p>
+
             <div className="hero-actions">
-              <a className="button button-primary" href="#categories">
-                Khám phá danh mục <span aria-hidden="true">↗</span>
-              </a>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  document.getElementById('categories')?.scrollIntoView({
+                    behavior: 'smooth',
+                  })
+                }}
+              >
+                Khám phá danh mục ↗
+              </Button>
+
               <button
                 className="button button-outline"
                 type="button"
@@ -87,6 +152,7 @@ export function HomePage() {
                 Đăng tin sắp mở
               </button>
             </div>
+
             <div className="hero-note">
               <ApiStatus health={health} />
             </div>
@@ -116,14 +182,14 @@ export function HomePage() {
               <p className="section-kicker">Khám phá</p>
               <h2 id="categories-title">Danh mục phổ biến</h2>
             </div>
-            <span className="section-caption">Dữ liệu danh mục sẽ được kết nối qua API.</span>
+            <span className="section-caption">Danh mục minh họa</span>
           </div>
-          <div className="empty-panel">
-            <span className="empty-icon" aria-hidden="true">
-              ◫
-            </span>
-            <p>Danh mục sẽ xuất hiện tại đây khi module danh mục sẵn sàng.</p>
-          </div>
+
+          <FilterBar
+            categories={categories}
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+          />
         </section>
 
         <section
@@ -134,15 +200,33 @@ export function HomePage() {
           <div className="section-heading">
             <div>
               <p className="section-kicker">Từ cộng đồng Đà Nẵng</p>
-              <h2 id="listings-title">Tin đăng mới nhất</h2>
+              <h2 id="listings-title">Tin đăng minh họa</h2>
             </div>
-            <span className="section-caption">Chưa có tin đăng để hiển thị.</span>
-          </div>
-          <div className="empty-panel empty-panel-listings">
-            <span className="empty-icon" aria-hidden="true">
-              ◷
+            <span className="section-caption">
+              {filteredListings.length} tin đăng
             </span>
-            <p>Tin đăng sẽ được hiển thị sau khi API danh sách được tích hợp.</p>
+          </div>
+
+          <div className="listing-search">
+            <Input
+              label="Tìm kiếm tin đăng"
+              placeholder="Nhập tên sản phẩm hoặc địa điểm..."
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+            />
+          </div>
+
+          <div className="sample-listings-grid">
+            {filteredListings.length > 0 ? (
+              filteredListings.map((listing) => (
+                <ListingCard key={listing.title} {...listing} />
+              ))
+            ) : (
+              <Notification
+                type="info"
+                message="Không tìm thấy tin đăng phù hợp."
+              />
+            )}
           </div>
         </section>
 
@@ -165,3 +249,5 @@ export function HomePage() {
     </div>
   )
 }
+
+
