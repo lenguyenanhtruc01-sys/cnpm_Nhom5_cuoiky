@@ -1,0 +1,239 @@
+
+/* =========================
+   BUTTON
+========================= */
+.ui-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease, transform 0.2s ease;
+}
+
+.ui-button-primary {
+  color: #fff;
+  background: var(--color-green);
+}
+
+.ui-button-primary:hover:not(:disabled) {
+  background: var(--color-green-dark);
+  transform: translateY(-1px);
+}
+
+.ui-button-outline {
+  color: var(--color-green);
+  background: #fff;
+  border-color: var(--color-green);
+}
+
+.ui-button-outline:hover:not(:disabled) {
+  background: #edf7ef;
+}
+
+.ui-button-quiet {
+  color: var(--color-ink);
+  background: transparent;
+  border-color: transparent;
+}
+
+.ui-button-quiet:hover:not(:disabled) {
+  color: var(--color-green);
+  background: #edf7ef;
+}
+
+.ui-button-small {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+
+.ui-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =========================
+   INPUT
+========================= */
+.ui-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ui-input-group label,
+.filter-bar label {
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ui-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-ink);
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ui-input:focus {
+  border-color: var(--color-green);
+  box-shadow: 0 0 0 3px rgb(23 107 74 / 10%);
+}
+
+.ui-input-error {
+  border-color: #c84b43;
+}
+
+.ui-input-message {
+  color: #b33b34;
+  font-size: 12px;
+}
+
+
+/* =========================
+   LISTING CARD
+========================= */
+.listing-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.listing-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 8%);
+}
+
+.listing-card-image,
+.listing-card-placeholder {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  color: var(--color-muted);
+  background: #edf3ed;
+  font-size: 14px;
+  text-align: center;
+}
+
+.listing-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.listing-card-category {
+  color: var(--color-green);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.listing-card-content h3 {
+  width: 100%;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.listing-card-description {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.listing-card-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.listing-card-price {
+  color: var(--color-green);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.listing-card-location {
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* RESPONSIVE */
+@media (max-width: 800px) {
+  .listing-card-content {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .listing-card-content {
+    padding: 13px;
+    gap: 8px;
+  }
+
+  .listing-card-content h3 {
+    font-size: 15px;
+  }
+
+  .listing-card-price {
+    font-size: 16px;
+  }
+
+  .listing-card-location {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-card {
+    transition: none;
+  }
+
+  .listing-card:hover {
+    transform: none;
+  }
+}
