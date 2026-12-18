@@ -8,7 +8,7 @@ Tài liệu này giúp **Túc** nối giao diện `AccountListingsPage.tsx` vớ
 |---|---|---|
 | Người dùng 1 | `vana@danangmarket.local` | `12345678` |
 | Người dùng 2 | `thib@danangmarket.local` | `12345678` |
-| Quản trị viên | `admin@danangmarket.local` | `Admin123!` |
+| Quản trị viên | `cnpm.admin` | `Admin123!` |
 
 ## 2. API Tài khoản (Túc)
 

@@ -127,7 +127,7 @@ describe('Đăng tin, Quyền sở hữu & Kiểm duyệt Admin', () => {
       api('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({
-          email: 'admin@danangmarket.local',
+          email: 'cnpm.admin',
           matKhau: 'Admin123!',
         }),
       }),

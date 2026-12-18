@@ -766,7 +766,7 @@ export function AccountListingsPage() {
                 <label>
                   Email
                   <input
-                    type="email"
+                    type={authMode === 'login' ? 'text' : 'email'}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     required

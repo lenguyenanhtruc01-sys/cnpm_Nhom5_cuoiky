@@ -11,8 +11,8 @@ const envPath = resolve(currentDir, '../../../.env')
 
 const envResult = dotenv.config({ path: envPath })
 
-if (envResult.error) {
-  throw new Error(`Không đọc được tệp .env tại ${envPath}`)
+if (envResult.error && process.env.NODE_ENV !== 'test') {
+  console.warn(`[PostgreSQL] Không tìm thấy tệp .env tại ${envPath}, sử dụng biến môi trường mặc định.`)
 }
 
 const pool = new Pool({

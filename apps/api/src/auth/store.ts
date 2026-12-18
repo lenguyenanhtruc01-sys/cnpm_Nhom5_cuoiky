@@ -60,7 +60,7 @@ const seedUsers: NguoiDung[] = [
   {
     maNguoiDung: 'admin1',
     hoTen: 'Quản trị viên DaNang Market',
-    email: 'admin@danangmarket.local',
+    email: 'cnpm.admin',
     soDienThoai: '0905000000',
     matKhauBam: hashPassword('Admin123!'),
     vaiTro: 'quan_tri_vien',
