@@ -1,9 +1,14 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { SiteFooter } from '../../components/SiteFooter'
 import { SiteHeader } from '../../components/SiteHeader'
 import { fetchApiHealth, type ApiHealth } from '../../services/api'
 import { listingHref } from '../../services/listing-link'
-import '../../components/shared.css'
 import './home.css'
 
 // ============================================================
@@ -72,7 +77,7 @@ const sampleListings: SampleListing[] = [
 const money = (value: number) => `${value.toLocaleString('vi-VN')} đ`
 
 // ============================================================
-// Inline Components (thay thế các component bị thiếu)
+// Inline Components
 // ============================================================
 function ApiStatus({ health }: { health: ApiHealth | 'checking' }) {
   if (health === 'checking') {
@@ -110,15 +115,45 @@ function InlineButton({
 }: {
   variant?: 'primary' | 'outline'
   onClick?: () => void
-  children: React.ReactNode
+  children: ReactNode
   disabled?: boolean
   title?: string
 }) {
-  const className =
-    variant === 'primary' ? 'button button-primary' : 'button button-outline'
+  const baseStyle: CSSProperties = {
+    padding: '10px 18px',
+    borderRadius: 8,
+    fontWeight: 600,
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    border: '1px solid var(--color-border, #d1d5db)',
+    opacity: disabled ? 0.6 : 1,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    fontSize: 14,
+  }
+
+  const style: CSSProperties =
+    variant === 'primary'
+      ? {
+          ...baseStyle,
+          background: 'var(--color-green, #15803d)',
+          color: '#fff',
+          borderColor: 'var(--color-green, #15803d)',
+        }
+      : {
+          ...baseStyle,
+          background: '#fff',
+          color: 'inherit',
+        }
+
   return (
     <button
-      className={className}
+      className={
+        variant === 'primary'
+          ? 'button button-primary'
+          : 'button button-outline'
+      }
+      style={style}
       type="button"
       onClick={onClick}
       disabled={disabled}
@@ -141,14 +176,21 @@ function InlineInput({
   placeholder?: string
 }) {
   return (
-    <label className="input-field">
-      <span className="input-label">{label}</span>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
       <input
-        className="input-control"
         type="text"
         value={value}
         onChange={onChange}
         placeholder={placeholder}
+        style={{
+          padding: '10px 12px',
+          borderRadius: 8,
+          border: '1px solid var(--color-border, #d1d5db)',
+          fontSize: 14,
+          width: '100%',
+          boxSizing: 'border-box',
+        }}
       />
     </label>
   )
@@ -163,10 +205,25 @@ function InlineFilterBar({
   value: string
   onChange: (next: string) => void
 }) {
+  const chipStyle = (active: boolean): CSSProperties => ({
+    padding: '8px 14px',
+    borderRadius: 999,
+    border: '1px solid var(--color-border, #d1d5db)',
+    background: active ? 'var(--color-green, #15803d)' : '#fff',
+    color: active ? '#fff' : 'inherit',
+    cursor: 'pointer',
+    fontSize: 13,
+    fontWeight: active ? 600 : 400,
+  })
+
   return (
-    <div className="filter-bar" role="group" aria-label="Lọc theo danh mục">
+    <div
+      style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
+      role="group"
+      aria-label="Lọc theo danh mục"
+    >
       <button
-        className={`filter-chip ${value === '' ? 'is-active' : ''}`}
+        style={chipStyle(value === '')}
         type="button"
         onClick={() => onChange('')}
       >
@@ -175,7 +232,7 @@ function InlineFilterBar({
       {cats.map((cat) => (
         <button
           key={cat}
-          className={`filter-chip ${value === cat ? 'is-active' : ''}`}
+          style={chipStyle(value === cat)}
           type="button"
           onClick={() => onChange(cat)}
         >
@@ -193,8 +250,37 @@ function InlineNotification({
   type?: 'info' | 'error' | 'success'
   message: string
 }) {
+  const bg =
+    type === 'error'
+      ? '#fef2f2'
+      : type === 'success'
+        ? '#f0fdf4'
+        : '#eff6ff'
+  const border =
+    type === 'error'
+      ? '#fecaca'
+      : type === 'success'
+        ? '#bbf7d0'
+        : '#bfdbfe'
+  const color =
+    type === 'error'
+      ? '#991b1b'
+      : type === 'success'
+        ? '#166534'
+        : '#1e40af'
+
   return (
-    <div className={`notification notification-${type}`} role="status">
+    <div
+      role="status"
+      style={{
+        padding: '12px 16px',
+        borderRadius: 8,
+        background: bg,
+        border: `1px solid ${border}`,
+        color,
+        fontSize: 14,
+      }}
+    >
       {message}
     </div>
   )
@@ -202,21 +288,58 @@ function InlineNotification({
 
 function InlineListingCard({ listing }: { listing: SampleListing }) {
   return (
-    <article className="listing-card">
+    <article
+      style={{
+        border: '1px solid var(--color-border, #d1d5db)',
+        borderRadius: 12,
+        overflow: 'hidden',
+        background: '#fff',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       {listing.image ? (
-        <img className="listing-card-image" src={listing.image} alt={listing.title} />
+        <img
+          src={listing.image}
+          alt={listing.title}
+          style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover' }}
+        />
       ) : (
-        <div className="listing-card-image listing-card-placeholder">
+        <div
+          style={{
+            width: '100%',
+            aspectRatio: '4/3',
+            display: 'grid',
+            placeItems: 'center',
+            background: 'var(--color-surface, #f3f4f6)',
+            color: 'var(--color-muted, #6b7280)',
+            fontSize: 13,
+          }}
+        >
           Chưa có ảnh
         </div>
       )}
-      <div className="listing-card-body">
-        <h3 className="listing-card-title">{listing.title}</h3>
-        <p className="listing-card-price">{listing.price}</p>
-        <p className="listing-card-meta">
+      <div style={{ padding: 12 }}>
+        <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>{listing.title}</h3>
+        <p
+          style={{
+            margin: '0 0 6px',
+            color: 'var(--color-green, #15803d)',
+            fontWeight: 700,
+          }}
+        >
+          {listing.price}
+        </p>
+        <p
+          style={{
+            margin: '0 0 6px',
+            fontSize: 12,
+            color: 'var(--color-muted, #6b7280)',
+          }}
+        >
           {listing.category} · {listing.location}
         </p>
-        <p className="listing-card-desc">{listing.description}</p>
+        <p style={{ margin: 0, fontSize: 13 }}>{listing.description}</p>
       </div>
     </article>
   )
@@ -247,7 +370,7 @@ export function HomePage() {
           status: 'unavailable',
           message:
             error instanceof Error ? error.message : 'Không thể kết nối API',
-        })
+        } as ApiHealth)
       })
 
     return () => controller.abort()
@@ -278,7 +401,7 @@ export function HomePage() {
     return () => controller.abort()
   }, [])
 
-  // Xử lý onChange linh hoạt (event hoặc string)
+  // Xử lý onChange linh hoạt
   const handleKeywordChange = (
     eventOrValue: ChangeEvent<HTMLInputElement> | string,
   ) => {
@@ -289,7 +412,6 @@ export function HomePage() {
     }
   }
 
-  // Filter
   const matchKeyword = (text: string) =>
     text.toLowerCase().includes(keyword.toLowerCase())
 
@@ -350,7 +472,22 @@ export function HomePage() {
                 Khám phá danh mục ↗
               </InlineButton>
 
-              <a className="button button-outline" href="#listings">
+              <a
+                className="button button-outline"
+                href="#listings"
+                style={{
+                  padding: '10px 18px',
+                  borderRadius: 8,
+                  border: '1px solid var(--color-border, #d1d5db)',
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
                 Xem tin đăng <span aria-hidden="true">↗</span>
               </a>
 
@@ -421,7 +558,10 @@ export function HomePage() {
             <span className="section-caption">{displayedCount} tin</span>
           </div>
 
-          <div className="listing-search">
+          <div
+            className="listing-search"
+            style={{ maxWidth: 420, marginBottom: 16 }}
+          >
             <InlineInput
               label="Tìm kiếm tin đăng"
               placeholder="Nhập tên sản phẩm hoặc địa điểm..."
@@ -451,7 +591,7 @@ export function HomePage() {
                       display: 'block',
                       textDecoration: 'none',
                       color: 'inherit',
-                      border: '1px solid var(--color-border)',
+                      border: '1px solid var(--color-border, #d1d5db)',
                       borderRadius: 12,
                       overflow: 'hidden',
                       background: '#fff',
@@ -474,8 +614,8 @@ export function HomePage() {
                           aspectRatio: '4/3',
                           display: 'grid',
                           placeItems: 'center',
-                          background: 'var(--color-surface)',
-                          color: 'var(--color-muted)',
+                          background: 'var(--color-surface, #f3f4f6)',
+                          color: 'var(--color-muted, #6b7280)',
                           fontSize: 13,
                         }}
                       >
@@ -486,7 +626,7 @@ export function HomePage() {
                       <strong>{item.title}</strong>
                       <div
                         style={{
-                          color: 'var(--color-green)',
+                          color: 'var(--color-green, #15803d)',
                           fontWeight: 700,
                           marginTop: 4,
                         }}
@@ -496,7 +636,7 @@ export function HomePage() {
                       <div
                         style={{
                           fontSize: 12,
-                          color: 'var(--color-muted)',
+                          color: 'var(--color-muted, #6b7280)',
                           marginTop: 4,
                         }}
                       >
@@ -524,10 +664,21 @@ export function HomePage() {
               />
             )
           ) : (
-            <div className="sample-listings-grid">
+            <div
+              className="sample-listings-grid"
+              style={{
+                display: 'grid',
+                gap: 14,
+                gridTemplateColumns:
+                  'repeat(auto-fill, minmax(240px, 1fr))',
+              }}
+            >
               {filteredSamples.length > 0 ? (
                 filteredSamples.map((listing) => (
-                  <InlineListingCard key={listing.title} listing={listing} />
+                  <InlineListingCard
+                    key={listing.title}
+                    listing={listing}
+                  />
                 ))
               ) : (
                 <InlineNotification
