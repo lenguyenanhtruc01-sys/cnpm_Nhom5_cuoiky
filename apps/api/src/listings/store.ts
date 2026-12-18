@@ -1,8 +1,14 @@
-export type ListingStatus = 'approved' | 'pending' | 'hidden' | 'deleted'
+export type ListingStatus =
+  | 'approved'
+  | 'pending'
+  | 'rejected'
+  | 'hidden'
+  | 'deleted'
 
 export interface ListingRecord {
   id: string
   status: ListingStatus
+  rejectionReason?: string
   title: string
   price: number
   description: string
@@ -13,6 +19,25 @@ export interface ListingRecord {
   seller: { name: string; phone: string | null }
   ownerId: string
 }
+
+export interface ReportRecord {
+  id: string
+  listingId: string
+  reporterId: string | null
+  reason: string
+  status: 'cho_xu_ly' | 'da_xu_ly' | 'bo_qua'
+  adminNote?: string
+  createdAt: string
+}
+
+export const DANH_MUC_MAC_DINH = [
+  { maDanhMuc: 1, tenDanhMuc: 'Xe cộ', duongDan: 'xe-co' },
+  { maDanhMuc: 2, tenDanhMuc: 'Đồ điện tử', duongDan: 'do-dien-tu' },
+  { maDanhMuc: 3, tenDanhMuc: 'Đồ gia dụng', duongDan: 'do-gia-dung' },
+  { maDanhMuc: 4, tenDanhMuc: 'Thời trang', duongDan: 'thoi-trang' },
+  { maDanhMuc: 5, tenDanhMuc: 'Bất động sản', duongDan: 'bat-dong-san' },
+  { maDanhMuc: 6, tenDanhMuc: 'Sách & Học tập', duongDan: 'sach-hoc-tap' },
+]
 
 export interface ContactRecord {
   id: string
@@ -392,4 +417,156 @@ export function toDetail(listing: ListingRecord, user: string | null) {
     isFavorite: user ? isFavorite(user, listing.id) : false,
     similar,
   }
+}
+
+const reports: ReportRecord[] = []
+let nextListingId = 100
+
+export function listMyListings(ownerId: string) {
+  return listings
+    .filter((item) => item.ownerId === ownerId && item.status !== 'deleted')
+    .map((item) => ({
+      id: item.id,
+      status: item.status,
+      rejectionReason: item.rejectionReason ?? null,
+      title: item.title,
+      price: item.price,
+      description: item.description,
+      category: item.category,
+      location: item.location,
+      createdAt: item.createdAt,
+      images: item.images,
+    }))
+}
+
+export function createListing(input: {
+  ownerId: string
+  sellerName: string
+  sellerPhone: string | null
+  title: string
+  price: number
+  description: string
+  category: string
+  location: string
+  images: string[]
+}): ListingRecord {
+  const record: ListingRecord = {
+    id: String(nextListingId++),
+    status: 'pending',
+    title: input.title,
+    price: input.price,
+    description: input.description,
+    category: input.category,
+    location: input.location,
+    createdAt: new Date().toISOString(),
+    images: input.images,
+    seller: { name: input.sellerName, phone: input.sellerPhone },
+    ownerId: input.ownerId,
+  }
+  listings.unshift(record)
+  return record
+}
+
+export function updateListing(
+  id: string,
+  patch: {
+    title?: string
+    price?: number
+    description?: string
+    category?: string
+    location?: string
+    images?: string[]
+  },
+): ListingRecord | undefined {
+  const listing = findListing(id)
+  if (!listing || listing.status === 'deleted') return undefined
+
+  if (patch.title !== undefined) listing.title = patch.title
+  if (patch.price !== undefined) listing.price = patch.price
+  if (patch.description !== undefined) listing.description = patch.description
+  if (patch.category !== undefined) listing.category = patch.category
+  if (patch.location !== undefined) listing.location = patch.location
+  if (patch.images !== undefined) listing.images = patch.images
+
+  // Sau khi người đăng chỉnh sửa, đưa về trạng thái chờ duyệt lại
+  listing.status = 'pending'
+  delete listing.rejectionReason
+  return listing
+}
+
+export function softDeleteListing(id: string): boolean {
+  const listing = findListing(id)
+  if (!listing || listing.status === 'deleted') return false
+  listing.status = 'deleted'
+  return true
+}
+
+export function listAllListingsForAdmin(statusFilter?: string) {
+  return listings
+    .filter((item) => {
+      if (item.status === 'deleted') return false
+      if (statusFilter && item.status !== statusFilter) return false
+      return true
+    })
+    .map((item) => ({
+      id: item.id,
+      status: item.status,
+      rejectionReason: item.rejectionReason ?? null,
+      title: item.title,
+      price: item.price,
+      category: item.category,
+      location: item.location,
+      createdAt: item.createdAt,
+      ownerId: item.ownerId,
+      seller: item.seller,
+    }))
+}
+
+export function moderateListing(
+  id: string,
+  status: 'approved' | 'rejected' | 'hidden',
+  reason?: string,
+): ListingRecord | undefined {
+  const listing = findListing(id)
+  if (!listing || listing.status === 'deleted') return undefined
+  listing.status = status
+  if (status === 'rejected' && reason) {
+    listing.rejectionReason = reason
+  } else if (status === 'approved') {
+    delete listing.rejectionReason
+  }
+  return listing
+}
+
+export function addReport(input: {
+  listingId: string
+  reporterId: string | null
+  reason: string
+}): ReportRecord {
+  const record: ReportRecord = {
+    id: crypto.randomUUID(),
+    listingId: input.listingId,
+    reporterId: input.reporterId,
+    reason: input.reason,
+    status: 'cho_xu_ly',
+    createdAt: new Date().toISOString(),
+  }
+  reports.unshift(record)
+  return record
+}
+
+export function listReports() {
+  return reports
+}
+
+export function resolveReport(
+  id: string,
+  status: 'da_xu_ly' | 'bo_qua',
+  adminNote?: string,
+): ReportRecord | undefined {
+  const report = reports.find((r) => r.id === id)
+  if (!report) return undefined
+  report.status = status
+  if (adminNote) report.adminNote = adminNote
+  return report
 }

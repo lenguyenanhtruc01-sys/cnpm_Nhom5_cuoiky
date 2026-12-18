@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts",
-    "test": "node --test test/listing-detail.test.ts",
+    "test": "node --test test/listing-detail.test.ts test/auth-and-admin.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
