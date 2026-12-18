@@ -57,3 +57,73 @@
   .tuc-listing-actions { grid-column: 2; }
   .tuc-panel-title { align-items: flex-start; flex-direction: column; }
 }
+
+/* Trạng thái tin đăng */
+.tuc-status-approved {
+  color: #245b3d;
+  background: #e2f3e5;
+}
+
+.tuc-status-pending {
+  color: #865a13;
+  background: #fff3d6;
+}
+
+.tuc-status-rejected {
+  color: #a13e35;
+  background: #fbe8e6;
+}
+
+.tuc-status-hidden,
+.tuc-status-deleted {
+  color: #59645c;
+  background: #e9ece9;
+}
+
+.tuc-error {
+  color: #a13e35;
+  border-color: #efc7c3;
+  background: #fff0ee;
+}
+
+.tuc-listing-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.tuc-image-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.tuc-image-item {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.tuc-image-item img {
+  width: 100px;
+  height: 90px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.tuc-image-item button {
+  padding: 5px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: #a13e35;
+  background: white;
+  cursor: pointer;
+}
+
+.tuc-rejection-reason {
+  color: #a13e35 !important;
+  font-weight: 600;
+}

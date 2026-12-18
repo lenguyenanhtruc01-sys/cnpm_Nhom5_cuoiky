@@ -121,3 +121,17 @@ export function toPublicUser(user: NguoiDung): NguoiDungCongKhai {
     ngayTao: user.ngayTao,
   }
 }
+
+
+/** Cập nhật mật khẩu đã được mã hóa của tài khoản. */
+export function updateUserPassword(
+  email: string,
+  matKhauBam: string,
+): boolean {
+  const user = findUserByEmail(email)
+
+  if (!user) return false
+
+  user.matKhauBam = matKhauBam
+  return true
+}

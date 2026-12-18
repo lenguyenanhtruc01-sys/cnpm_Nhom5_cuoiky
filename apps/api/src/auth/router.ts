@@ -6,9 +6,15 @@ import {
   findUserByEmail,
   toPublicUser,
   updateUser,
+  updateUserPassword,
 } from './store.ts'
 
 export const authRouter = Router()
+
+// OTP cố định chỉ dùng cho chức năng quên mật khẩu giả lập.
+const DEMO_RESET_OTP = '123456'
+const resetRequests = new Map<string, number>()
+const RESET_OTP_VALIDITY = 5 * 60 * 1000
 
 function readString(body: Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
@@ -120,4 +126,82 @@ authRouter.patch('/me', requireAuth, (req: AuthenticatedRequest, res) => {
   })
 
   return res.json({ user: toPublicUser(updated!) })
+})
+
+authRouter.post('/forgot-password', (req, res) => {
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const email = readString(body, 'email').toLowerCase()
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({
+      message: 'Email không hợp lệ.',
+    })
+  }
+
+  const user = findUserByEmail(email)
+
+  if (!user) {
+    return res.status(404).json({
+      message: 'Không tìm thấy tài khoản với email này.',
+    })
+  }
+
+  resetRequests.set(email, Date.now() + RESET_OTP_VALIDITY)
+
+  return res.json({
+    message: 'Đã tạo mã OTP giả lập.',
+    demoOtp: DEMO_RESET_OTP,
+  })
+})
+
+authRouter.post('/reset-password', (req, res) => {
+  const body = (req.body ?? {}) as Record<string, unknown>
+
+  const email = readString(body, 'email').toLowerCase()
+  const otp = readString(body, 'otp')
+  const matKhauMoi = readString(body, 'matKhauMoi', 'newPassword')
+
+  if (!email || !otp || !matKhauMoi) {
+    return res.status(400).json({
+      message: 'Vui lòng nhập đầy đủ thông tin.',
+    })
+  }
+
+  if (matKhauMoi.length < 8) {
+    return res.status(400).json({
+      message: 'Mật khẩu mới phải có ít nhất 8 ký tự.',
+    })
+  }
+
+  const expiry = resetRequests.get(email)
+
+  if (!expiry || Date.now() > expiry) {
+    resetRequests.delete(email)
+
+    return res.status(400).json({
+      message: 'Mã OTP đã hết hạn hoặc chưa được yêu cầu.',
+    })
+  }
+
+  if (otp !== DEMO_RESET_OTP) {
+    return res.status(400).json({
+      message: 'Mã OTP không chính xác.',
+    })
+  }
+
+  const updated = updateUserPassword(email, hashPassword(matKhauMoi))
+
+  if (!updated) {
+    resetRequests.delete(email)
+
+    return res.status(404).json({
+      message: 'Không tìm thấy tài khoản.',
+    })
+  }
+
+  resetRequests.delete(email)
+
+  return res.json({
+    message: 'Đặt lại mật khẩu thành công.',
+  })
 })

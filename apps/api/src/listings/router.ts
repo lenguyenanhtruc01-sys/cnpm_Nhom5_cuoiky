@@ -105,7 +105,14 @@ listingsRouter.get('/:id', (req, res) => {
 })
 
 listingsRouter.patch('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-  const listing = findListing(req.params.id)
+  const listingId = req.params.id
+
+  if (typeof listingId !== 'string') {
+     return res.status(400).json({ message: 'Mã tin đăng không hợp       lệ.' })
+}
+
+  const listing = findListing(listingId)
+
   if (!listing) {
     return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
   }
@@ -158,7 +165,14 @@ listingsRouter.patch('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
 })
 
 listingsRouter.delete('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-  const listing = findListing(req.params.id)
+  const listingId = req.params.id
+
+  if (typeof listingId !== 'string') {
+    return res.status(400).json({ message: 'Mã tin đăng không hợp lệ.' })
+}
+
+  const listing = findListing(listingId)
+
   if (!listing) {
     return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
   }
