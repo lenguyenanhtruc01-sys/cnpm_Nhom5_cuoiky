@@ -1,6 +1,21 @@
+import { useEffect, useState } from 'react'
 import { HomePage } from './features/home/HomePage'
+import { ListingDetailPage } from './features/listing/ListingDetailPage'
+import { parseListingHash } from './services/listing-link'
 
-function App() {
+export function App() {
+  const [hash, setHash] = useState(() => window.location.hash)
+
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  const listingRoute = parseListingHash(hash)
+  if (listingRoute) {
+    return <ListingDetailPage id={listingRoute.id} tab={listingRoute.tab} />
+  }
   return <HomePage />
 }
 

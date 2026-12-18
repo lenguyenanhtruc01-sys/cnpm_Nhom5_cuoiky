@@ -1,0 +1,20 @@
+.detail { max-width: 760px; margin: 0 auto; padding: 24px 16px; overflow-wrap: anywhere; }
+.detail-back { display: inline-block; margin-bottom: 12px; }
+.detail-image { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; display: grid; place-items: center; margin-top: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.detail-price { font-size: 1.5rem; font-weight: 700; color: var(--color-green); }
+.detail-description { white-space: pre-line; }
+.detail-seller { margin-top: 12px; color: var(--color-muted); font-size: 14px; }
+.detail-notice { margin: 12px 0; color: #9c3e30; font-size: 14px; }
+.detail-tabs { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; border-bottom: 1px solid var(--color-border); }
+.detail-tabs a { padding: 8px 0; text-decoration: none; }
+.detail-tabs a[aria-current] { font-weight: 700; color: var(--color-green); border-bottom: 3px solid var(--color-green); }
+.detail-gallery { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.detail-thumb { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: none; cursor: pointer; }
+.detail-thumb[aria-pressed="true"] { border-color: var(--color-green); }
+.detail-thumb img { width: 72px; height: 72px; object-fit: cover; display: block; }
+.detail-form { display: grid; gap: 12px; margin-top: 20px; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); }
+.detail-form h3 { margin: 0; font-size: 1rem; }
+.detail-form label { display: grid; gap: 6px; font-size: 14px; color: var(--color-muted); }
+.detail-form input, .detail-form textarea { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; font: inherit; background: #fff; color: var(--color-ink); }
+.detail-form textarea { resize: vertical; }
+.detail-form button { justify-self: start; }
