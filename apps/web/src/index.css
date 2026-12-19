@@ -1,5 +1,5 @@
 :root {
-  font-family: 'Segoe UI', Arial, sans-serif;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   color: #17231e;
   background: #f6f7f4;
   font-synthesis: none;
@@ -9,14 +9,17 @@
   font-optical-sizing: auto;
   font-weight: 400;
 
+  --color-bg: #f6f7f4;
   --color-ink: #17231e;
   --color-muted: #65736b;
   --color-green: #176b4a;
   --color-green-dark: #0e4a34;
+  --color-green-tint: #edf7ef;
   --color-lime: #d7ed9f;
   --color-border: #e2e8e1;
   --color-surface: #fff;
-  --shadow-card: 0 16px 42px rgb(22 53 37 / 8%);
+  --shadow-card: 0 2px 10px rgb(23 35 30 / 4%);
+  --shadow-card-hover: 0 12px 28px rgb(23 107 74 / 10%);
 }
 
 * {
@@ -32,7 +35,6 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: #f7f8f5;
 }
 
 button,

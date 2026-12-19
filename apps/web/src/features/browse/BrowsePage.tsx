@@ -115,7 +115,6 @@ export function BrowsePage() {
   const categoryIsInvalid = Boolean(applied.category && !categories.some((item) => item.value === applied.category))
   const activeCategory = categories.find((item) => item.value === category)
   const requestedSection = new URLSearchParams(routeHash.split('?')[1] ?? '').get('section')
-  const activeNav = requestedSection === 'categories' ? 'categories' : requestedSection === 'listings' ? 'listings' : 'listings'
 
   useEffect(() => {
     const onHashChange = () => {
@@ -244,9 +243,9 @@ export function BrowsePage() {
 
   if (requestedSection === 'categories') {
     return (
-      <div className="page-shell browse-shell">
+      <div className="ct-home-wrapper">
         <SiteHeader active="categories" />
-        <main className="categories-page">
+        <main className="page-shell browse-shell categories-page">
           <section className="categories-hero">
             <p>Khám phá marketplace</p>
             <h1>Danh mục sản phẩm</h1>
@@ -269,7 +268,9 @@ export function BrowsePage() {
             ))}
           </section>
         </main>
-        <SiteFooter />
+        <div className="ct-footer-wrap">
+          <SiteFooter />
+        </div>
       </div>
     )
   }
@@ -280,14 +281,13 @@ export function BrowsePage() {
     : []
 
   return (
-    <div className="page-shell browse-shell">
-      <SiteHeader active={activeNav} />
-      <main className="browse-page">
+    <div className="ct-home-wrapper">
+      <SiteHeader active="browse" />
+      <main className="page-shell browse-shell browse-page">
         <section className="browse-banner" aria-label="Tìm kiếm tin đăng tại Đà Nẵng">
           <form className="browse-search" onSubmit={applyFilters}>
             <svg className="browse-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
             <input aria-label="Từ khóa tìm kiếm" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Bạn đang tìm gì tại Đà Nẵng?" />
-            <span className="search-location"><PinIcon /> Đà Nẵng <span aria-hidden="true">⌄</span></span>
             <button className="search-submit" type="submit">Tìm kiếm</button>
           </form>
         </section>
@@ -394,7 +394,9 @@ export function BrowsePage() {
           </section>
         </div>
       </main>
-      <SiteFooter />
+      <div className="ct-footer-wrap">
+        <SiteFooter />
+      </div>
     </div>
   )
 }

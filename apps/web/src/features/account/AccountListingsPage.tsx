@@ -13,6 +13,7 @@ import {
   type User,
 } from '../../services/auth.ts'
 import { requestApi } from '../../services/api.ts'
+import { listingHref } from '../../services/listing-link.ts'
 
 type Tab = 'account' | 'post' | 'mine'
 type AuthMode = 'login' | 'register'
@@ -132,13 +133,18 @@ function getStatusLabel(status: ListingStatus): string {
   return labels[status] ?? status
 }
 
-export function AccountListingsPage() {
-  const [tab, setTab] = useState<Tab>(() =>
-    new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab') === 'post'
-      ? 'post'
-      : 'account',
-  )
+export function AccountListingsPage({
+  initialTab = 'account',
+}: {
+  initialTab?: Tab
+}) {
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
+
+  useEffect(() => {
+    setTab(initialTab)
+    clearMessages()
+  }, [initialTab])
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -169,8 +175,10 @@ export function AccountListingsPage() {
   const [price, setPrice] = useState('')
   const [category, setCategory] = useState(categories[0])
   const [location, setLocation] = useState('')
+  const [streetAddress, setStreetAddress] = useState('')
   const [selectedImages, setSelectedImages] = useState<File[]>([])
   const [existingImages, setExistingImages] = useState<string[]>([])
+  const [details, setDetails] = useState<Record<string, string>>({})
 
   async function loadMyListings() {
     const token = getAuthToken()
@@ -274,6 +282,11 @@ export function AccountListingsPage() {
       setProfileName(user.hoTen)
       setProfilePhone(user.soDienThoai ?? '')
       setPassword('')
+
+      if (user.vaiTro === 'quan_tri_vien') {
+        window.location.hash = 'admin'
+        return
+      }
 
       await loadMyListings()
     } catch (reason) {
@@ -383,11 +396,276 @@ export function AccountListingsPage() {
     setExistingImages([])
   }
 
+const DANANG_WARDS_BY_DISTRICT: Record<string, string[]> = {
+  'Hải Châu': [
+    'Hải Châu I',
+    'Hải Châu II',
+    'Thạch Thang',
+    'Thanh Bình',
+    'Thuận Phước',
+    'Bình Hiên',
+    'Bình Thuận',
+    'Hòa Thuận Đông',
+    'Hòa Thuận Tây',
+    'Nam Dương',
+    'Phước Ninh',
+    'Hòa Cường Bắc',
+    'Hòa Cường Nam',
+  ],
+  'Thanh Khê': [
+    'Thanh Khê Đông',
+    'Thanh Khê Tây',
+    'Xuân Hà',
+    'Tam Thuận',
+    'Tân Chính',
+    'Chính Gián',
+    'Thạc Gián',
+    'Vĩnh Trung',
+    'An Khê',
+    'Hòa Khê',
+  ],
+  'Sơn Trà': [
+    'An Hải Bắc',
+    'An Hải Đông',
+    'An Hải Tây',
+    'Mân Thái',
+    'Nại Hiên Đông',
+    'Phước Mỹ',
+    'Thọ Quang',
+  ],
+  'Ngũ Hành Sơn': ['Mỹ An', 'Khuê Mỹ', 'Hòa Hải', 'Hòa Quý'],
+  'Liên Chiểu': [
+    'Hòa Minh',
+    'Hòa Khánh Bắc',
+    'Hòa Khánh Nam',
+    'Hòa Hiệp Bắc',
+    'Hòa Hiệp Nam',
+  ],
+  'Cẩm Lệ': [
+    'Khuê Trung',
+    'Hòa Thọ Đông',
+    'Hòa Thọ Tây',
+    'Hòa An',
+    'Hòa Phát',
+    'Hòa Xuân',
+  ],
+  'Hòa Vang': [
+    'Hòa Tiến',
+    'Hòa Châu',
+    'Hòa Phước',
+    'Hòa Khương',
+    'Hòa Nhơn',
+    'Hòa Phong',
+    'Hòa Phú',
+    'Hòa Sơn',
+    'Hòa Ninh',
+    'Hòa Liên',
+    'Hòa Bắc',
+  ],
+}
+
+const DANANG_DISTRICTS = Object.keys(DANANG_WARDS_BY_DISTRICT)
+
+function parseDistrictAndWard(locationText: string): {
+  district: string
+  ward: string
+} {
+  const parts = locationText
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  for (const district of DANANG_DISTRICTS) {
+    const idx = parts.findIndex((p) => p.toLowerCase() === district.toLowerCase())
+    if (idx !== -1) {
+      const possibleWard = idx > 0 ? parts[idx - 1] ?? '' : ''
+      const wards = DANANG_WARDS_BY_DISTRICT[district] ?? []
+      const matchedWard =
+        wards.find((w) => w.toLowerCase() === possibleWard.toLowerCase()) ?? ''
+      return { district, ward: matchedWard }
+    }
+  }
+  return { district: '', ward: '' }
+}
+
+function buildLocationString(district: string, ward: string): string {
+  if (!district) return ''
+  return ward ? `${ward}, ${district}, Đà Nẵng` : `${district}, Đà Nẵng`
+}
+
+interface DetailFieldConfig {
+  key: string
+  label: string
+  required?: boolean
+  options?: string[]
+  placeholder?: string
+}
+
+const CATEGORY_DETAIL_FIELDS: Record<string, DetailFieldConfig[]> = {
+  'Đồ điện tử': [
+    {
+      key: 'Tình trạng',
+      label: 'Tình trạng',
+      required: true,
+      options: [
+        'Mới 100%',
+        'Đã sử dụng (chưa sửa chữa)',
+        'Đã sử dụng (đã sửa chữa)',
+      ],
+    },
+    {
+      key: 'Hãng',
+      label: 'Hãng',
+      required: true,
+      options: ['Apple', 'Samsung', 'Oppo', 'Xiaomi', 'Dell', 'Asus', 'Lenovo', 'Sony', 'Khác'],
+    },
+    {
+      key: 'Dòng máy',
+      label: 'Dòng máy',
+      required: true,
+      placeholder: 'Ví dụ: iPhone 14 Pro, Redmi Note 13, MacBook Air M1',
+    },
+    {
+      key: 'Xuất xứ',
+      label: 'Xuất xứ',
+      options: ['Chính hãng VN/A', 'Xách tay', 'Việt Nam', 'Trung Quốc', 'Khác'],
+    },
+    {
+      key: 'Màu sắc',
+      label: 'Màu sắc',
+      options: ['Đen', 'Trắng', 'Xanh dương', 'Bạc', 'Vàng', 'Tím', 'Xám', 'Khác'],
+    },
+    {
+      key: 'Dung lượng',
+      label: 'Dung lượng',
+      options: ['64GB', '128GB', '256GB', '512GB', '1TB', 'Khác'],
+    },
+    {
+      key: 'Chính sách bảo hành',
+      label: 'Chính sách bảo hành',
+      options: ['Còn bảo hành hãng', 'Bảo hành người bán 7 ngày', 'Hết bảo hành'],
+    },
+  ],
+  'Xe cộ': [
+    {
+      key: 'Tình trạng',
+      label: 'Tình trạng',
+      required: true,
+      options: ['Mới', 'Đã sử dụng'],
+    },
+    {
+      key: 'Hãng xe',
+      label: 'Hãng xe',
+      required: true,
+      options: ['Honda', 'Yamaha', 'Suzuki', 'VinFast', 'Piaggio', 'Giant', 'Khác'],
+    },
+    {
+      key: 'Dòng xe',
+      label: 'Dòng xe',
+      required: true,
+      placeholder: 'Ví dụ: Vision, Exciter 150, Wave Alpha',
+    },
+    {
+      key: 'Năm đăng ký',
+      label: 'Năm đăng ký',
+      options: ['2025', '2024', '2023', '2022', '2021', '2020', 'Trước 2020'],
+    },
+    {
+      key: 'Số Km đã đi',
+      label: 'Số Km đã đi',
+      placeholder: 'Ví dụ: 14.000 km',
+    },
+  ],
+  'Bất động sản': [
+    {
+      key: 'Loại hình',
+      label: 'Loại hình',
+      required: true,
+      options: ['Phòng trọ', 'Căn hộ mini', 'Nhà nguyên căn', 'Đất nền'],
+    },
+    {
+      key: 'Diện tích',
+      label: 'Diện tích (m²)',
+      required: true,
+      placeholder: 'Ví dụ: 28 m²',
+    },
+    {
+      key: 'Nội thất',
+      label: 'Nội thất',
+      options: ['Full nội thất', 'Nội thất cơ bản', 'Nhà trống'],
+    },
+    {
+      key: 'Giấy tờ pháp lý',
+      label: 'Giấy tờ pháp lý',
+      options: ['Sổ đỏ / Sổ hồng', 'Hợp đồng thuê', 'Giấy tờ hợp lệ khác'],
+    },
+  ],
+  'Đồ gia dụng': [
+    {
+      key: 'Tình trạng',
+      label: 'Tình trạng',
+      required: true,
+      options: ['Mới 100%', 'Như mới (95-99%)', 'Đã sử dụng'],
+    },
+    {
+      key: 'Thương hiệu',
+      label: 'Thương hiệu',
+      placeholder: 'Ví dụ: Toshiba, Electrolux, Panasonic',
+    },
+    {
+      key: 'Bảo hành',
+      label: 'Bảo hành',
+      options: ['Còn bảo hành', 'Hết bảo hành'],
+    },
+  ],
+  'Thời trang': [
+    {
+      key: 'Tình trạng',
+      label: 'Tình trạng',
+      required: true,
+      options: ['Mới còn tag', 'Mặc 1-2 lần', 'Đã sử dụng'],
+    },
+    {
+      key: 'Kích cỡ',
+      label: 'Kích cỡ (Size)',
+      placeholder: 'Ví dụ: Size M, Size 41',
+    },
+    {
+      key: 'Thương hiệu',
+      label: 'Thương hiệu',
+      placeholder: 'Ví dụ: Uniqlo, Nike, Adidas',
+    },
+  ],
+  'Sách & Học tập': [
+    {
+      key: 'Tình trạng',
+      label: 'Tình trạng',
+      required: true,
+      options: ['Sách mới 100%', 'Sách cũ sạch đẹp', 'Có ghi chú nhẹ'],
+    },
+    {
+      key: 'Lĩnh vực',
+      label: 'Lĩnh vực / Môn học',
+      placeholder: 'Ví dụ: CNTT, Kinh tế, Ngoại ngữ',
+    },
+  ],
+}
+
+function formatDotPrice(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return ''
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+function parseDotPrice(formatted: string): number {
+  const digits = formatted.replace(/\D/g, '')
+  return digits ? Number(digits) : Number.NaN
+}
+
   function startEdit(listing: Listing) {
     setEditingId(listing.id)
     setTitle(listing.title)
     setDescription(listing.description)
-    setPrice(String(listing.price))
+    setPrice(formatDotPrice(String(listing.price)))
     setCategory(listing.category)
     setLocation(listing.location)
     setExistingImages(listing.images ?? [])
@@ -421,7 +699,7 @@ export function AccountListingsPage() {
       return
     }
 
-    const numericPrice = Number(price)
+    const numericPrice = parseDotPrice(price)
 
     if (!Number.isFinite(numericPrice) || numericPrice < 0 || price.trim() === '') {
       setError('Vui lòng nhập giá hợp lệ, không được nhỏ hơn 0.')
@@ -446,12 +724,24 @@ export function AccountListingsPage() {
         throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
       }
 
+      const detailEntries = Object.entries(details).filter(
+        ([, val]) => val.trim().length > 0,
+      )
+      const detailSummary =
+        detailEntries.length > 0 && !description.includes('--- Thông tin chi tiết ---')
+          ? `\n\n--- Thông tin chi tiết ---\n${detailEntries.map(([k, v]) => `• ${k}: ${v}`).join('\n')}`
+          : ''
+
+      const fullLocation = streetAddress.trim()
+        ? `${streetAddress.trim()}, ${location.trim()}`
+        : location.trim()
+
       const body = {
         title: title.trim(),
-        description: description.trim(),
+        description: `${description.trim()}${detailSummary}`,
         price: numericPrice,
         category,
-        location: location.trim(),
+        location: fullLocation,
         images,
       }
 
@@ -522,50 +812,31 @@ export function AccountListingsPage() {
     }
   }
 
+  const headingMap: Record<Tab, { kicker: string; title: string; desc: string }> = {
+    account: {
+      kicker: 'TÀI KHOẢN CÁ NHÂN',
+      title: 'Tài khoản của bạn',
+      desc: 'Đăng nhập, đăng ký hoặc cập nhật thông tin cá nhân.',
+    },
+    post: {
+      kicker: 'ĐĂNG TIN MUA BÁN',
+      title: editingId ? 'Chỉnh sửa tin đăng' : 'Đăng tin mới',
+      desc: 'Nhập thông tin sản phẩm, giá bán và địa điểm tại Đà Nẵng.',
+    },
+    mine: {
+      kicker: 'QUẢN LÝ TIN ĐĂNG',
+      title: `Tin của tôi (${listings.length})`,
+      desc: 'Theo dõi trạng thái duyệt, chỉnh sửa hoặc xóa tin đăng của bạn.',
+    },
+  }
+  const heading = headingMap[tab]
+
   return (
     <section className="tuc-module" id="tai-khoan">
       <div className="tuc-module-heading">
-        <p className="tuc-kicker">DÀNH CHO NGƯỜI DÙNG</p>
-        <h2>Tài khoản và tin đăng</h2>
-        <p>Quản lý thông tin cá nhân và các tin mua bán của bạn.</p>
-      </div>
-
-      <div className="tuc-tabs">
-        <button
-          type="button"
-          className={`tuc-tab ${tab === 'account' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('account')
-            clearMessages()
-          }}
-        >
-          Tài khoản
-        </button>
-
-        <button
-          type="button"
-          className={`tuc-tab ${tab === 'post' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('post')
-            clearMessages()
-          }}
-        >
-          Đăng tin
-        </button>
-
-        <button
-          type="button"
-          className={`tuc-tab ${tab === 'mine' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('mine')
-            clearMessages()
-            if (currentUser) {
-              void loadMyListings().catch(showError)
-            }
-          }}
-        >
-          Tin của tôi <span>{listings.length}</span>
-        </button>
+        <p className="tuc-kicker">{heading.kicker}</p>
+        <h2>{heading.title}</h2>
+        <p>{heading.desc}</p>
       </div>
 
       {notice && <p className="tuc-notice">{notice}</p>}
@@ -768,13 +1039,17 @@ export function AccountListingsPage() {
                 )}
 
                 <label>
-                  Email
+                  {authMode === 'login' ? 'Email hoặc tên đăng nhập' : 'Email'}
                   <input
                     type={authMode === 'login' ? 'text' : 'email'}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     required
-                    placeholder="name@example.com"
+                    placeholder={
+                      authMode === 'login'
+                        ? 'Nhập email hoặc tên đăng nhập'
+                        : 'name@example.com'
+                    }
                   />
                 </label>
 
@@ -864,7 +1139,10 @@ export function AccountListingsPage() {
                 Danh mục
                 <select
                   value={category}
-                  onChange={(event) => setCategory(event.target.value)}
+                  onChange={(event) => {
+                    setCategory(event.target.value)
+                    setDetails({})
+                  }}
                   required
                 >
                   {categories.map((item) => (
@@ -878,24 +1156,114 @@ export function AccountListingsPage() {
               <label>
                 Giá bán (VNĐ)
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   value={price}
-                  onChange={(event) => setPrice(event.target.value)}
+                  onChange={(event) => setPrice(formatDotPrice(event.target.value))}
                   required
-                  min="0"
-                  placeholder="Nhập giá bán"
+                  placeholder="Ví dụ: 2.000.000"
                 />
               </label>
 
+              <div className="tuc-full tuc-location-selects">
+                <label>
+                  Quận / Huyện (Đà Nẵng)
+                  <select
+                    value={parseDistrictAndWard(location).district}
+                    onChange={(event) => {
+                      const nextDistrict = event.target.value
+                      setLocation(buildLocationString(nextDistrict, ''))
+                    }}
+                    required
+                  >
+                    <option value="">-- Chọn Quận / Huyện --</option>
+                    {DANANG_DISTRICTS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Phường / Xã
+                  <select
+                    value={parseDistrictAndWard(location).ward}
+                    onChange={(event) => {
+                      const { district } = parseDistrictAndWard(location)
+                      setLocation(buildLocationString(district, event.target.value))
+                    }}
+                    disabled={!parseDistrictAndWard(location).district}
+                  >
+                    <option value="">-- Tất cả phường / xã --</option>
+                    {(
+                      DANANG_WARDS_BY_DISTRICT[
+                        parseDistrictAndWard(location).district
+                      ] ?? []
+                    ).map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
               <label className="tuc-full">
-                Địa điểm
+                Địa chỉ chi tiết (Số nhà, tên đường)
                 <input
-                  value={location}
-                  onChange={(event) => setLocation(event.target.value)}
-                  required
-                  placeholder="Quận/huyện, tỉnh/thành phố"
+                  value={streetAddress}
+                  onChange={(event) => setStreetAddress(event.target.value)}
+                  placeholder="Ví dụ: 120 Nguyễn Lương Bằng"
                 />
               </label>
+
+              {(CATEGORY_DETAIL_FIELDS[category] ?? []).length > 0 && (
+                <div className="tuc-full tuc-detail-box">
+                  <p className="tuc-detail-title">Thông tin chi tiết ({category})</p>
+                  <div className="tuc-detail-grid">
+                    {(CATEGORY_DETAIL_FIELDS[category] ?? []).map((field) => (
+                      <label key={field.key}>
+                        <span>
+                          {field.label}
+                          {field.required ? ' *' : ''}
+                        </span>
+                        {field.options ? (
+                          <select
+                            value={details[field.key] ?? ''}
+                            onChange={(event) =>
+                              setDetails((prev) => ({
+                                ...prev,
+                                [field.key]: event.target.value,
+                              }))
+                            }
+                            required={field.required}
+                          >
+                            <option value="">-- Chọn {field.label.toLowerCase()} --</option>
+                            {field.options.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            value={details[field.key] ?? ''}
+                            onChange={(event) =>
+                              setDetails((prev) => ({
+                                ...prev,
+                                [field.key]: event.target.value,
+                              }))
+                            }
+                            required={field.required}
+                            placeholder={field.placeholder ?? `Nhập ${field.label.toLowerCase()}`}
+                          />
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <label className="tuc-full">
                 Mô tả chi tiết
@@ -1051,7 +1419,15 @@ export function AccountListingsPage() {
                       {getStatusLabel(listing.status)}
                     </span>
 
-                    <h4>{listing.title}</h4>
+                    <h4>
+                      {listing.status === 'approved' ? (
+                        <a href={listingHref(listing.id)} className="tuc-listing-title-link">
+                          {listing.title}
+                        </a>
+                      ) : (
+                        listing.title
+                      )}
+                    </h4>
                     <strong>{formatPrice(listing.price)}</strong>
                     <p>
                       {listing.category} · {listing.location}
@@ -1069,6 +1445,15 @@ export function AccountListingsPage() {
                   </div>
 
                   <div className="tuc-listing-actions">
+                    {listing.status === 'approved' && (
+                      <a
+                        href={listingHref(listing.id)}
+                        className="tuc-view-link"
+                      >
+                        Xem tin
+                      </a>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => startEdit(listing)}

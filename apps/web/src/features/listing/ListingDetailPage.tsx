@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { listingHref, type ListingTab } from '../../services/listing-link'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { SiteFooter } from '../../components/SiteFooter'
+import { SiteHeader } from '../../components/SiteHeader'
+import { getAuthToken } from '../../services/auth'
+import { listingHref } from '../../services/listing-link'
 import './listing.css'
 
 interface Detail {
   id: string
-  status: 'approved' | 'pending' | 'hidden' | 'deleted' | string
+  status: 'approved' | 'pending' | 'hidden' | 'deleted' | 'rejected' | string
   title: string
   price: number
   description: string
@@ -14,15 +17,19 @@ interface Detail {
   images: string[]
   seller: { name: string; phone: string | null }
   isFavorite: boolean
-  similar: { id: string; title: string; price: number; location: string }[]
+  similar: {
+    id: string
+    title: string
+    price: number
+    location: string
+    image?: string | null
+  }[]
 }
 
-// TẠM THỜI, chỉ khi chạy dev: giả lập đăng nhập cho đến khi có module tài khoản.
-const DEMO_KEY = 'demo-user'
-const authHeaders = (): Record<string, string> =>
-  import.meta.env.DEV && sessionStorage.getItem(DEMO_KEY)
-    ? { 'x-demo-user': 'u2' }
-    : {}
+const authHeaders = (): Record<string, string> => {
+  const token = getAuthToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 const money = (value: number) => `${value.toLocaleString('vi-VN')} đ`
 
@@ -32,6 +39,40 @@ function extractErrorMessage(body: unknown): string | null {
     if (typeof message === 'string' && message.length > 0) return message
   }
   return null
+}
+
+function parseDescriptionAndSpecs(raw: string): {
+  summary: string
+  specs: { label: string; value: string }[]
+} {
+  const marker = '--- Thông tin chi tiết ---'
+  const idx = raw.indexOf(marker)
+  if (idx === -1) {
+    return { summary: raw.trim(), specs: [] }
+  }
+  const summary = raw.slice(0, idx).trim()
+  const specBlock = raw.slice(idx + marker.length).trim()
+  const specs = specBlock
+    .split(/\n|•/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const colonIdx = line.indexOf(':')
+      if (colonIdx === -1) return null
+      return {
+        label: line.slice(0, colonIdx).trim(),
+        value: line.slice(colonIdx + 1).trim(),
+      }
+    })
+    .filter((item): item is { label: string; value: string } =>
+      Boolean(item && item.label && item.value),
+    )
+  return { summary, specs }
+}
+
+function maskPhone(phone: string): string {
+  if (phone.length <= 4) return phone
+  return `${phone.slice(0, 6)}****`
 }
 
 type LoadState =
@@ -44,8 +85,16 @@ type LoadState =
 const STATUS_NOTICE: Record<string, string> = {
   pending: 'Tin đang chờ duyệt và chưa hiển thị công khai.',
   hidden: 'Tin đã bị ẩn và không hiển thị công khai.',
+  rejected: 'Tin bị từ chối và chưa hiển thị công khai.',
   deleted: 'Tin đã bị xóa.',
 }
+
+const QUICK_MESSAGES = [
+  'Sản phẩm này còn không bạn?',
+  'Có kèm phụ kiện không bạn?',
+  'Còn bảo hành không bạn?',
+  'Có thể xem hàng trực tiếp ở Đà Nẵng không?',
+]
 
 interface ContactState {
   name: string
@@ -55,12 +104,18 @@ interface ContactState {
 
 const EMPTY_CONTACT: ContactState = { name: '', phone: '', message: '' }
 
-export function ListingDetailPage({ id, tab }: { id: string; tab: string }) {
+export function ListingDetailPage({
+  id,
+  tab: _tab,
+}: {
+  id: string
+  tab: string
+}) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [notice, setNotice] = useState('')
   const [image, setImage] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [demo, setDemo] = useState(() => Boolean(sessionStorage.getItem(DEMO_KEY)))
+  const [showPhone, setShowPhone] = useState(false)
   const [contact, setContact] = useState<ContactState>(EMPTY_CONTACT)
   const [contactStatus, setContactStatus] = useState<
     | { kind: 'idle' }
@@ -68,21 +123,18 @@ export function ListingDetailPage({ id, tab }: { id: string; tab: string }) {
     | { kind: 'ok'; message: string }
     | { kind: 'error'; message: string }
   >({ kind: 'idle' })
+  const messageInputRef = useRef<HTMLTextAreaElement | null>(null)
 
-  const currentTab: ListingTab =
-    tab === 'lien-he' || tab === 'tuong-tu' ? tab : ''
-
-  // Reset khi đổi tin
   useEffect(() => {
     window.scrollTo(0, 0)
     setState({ kind: 'loading' })
     setImage(0)
     setNotice('')
+    setShowPhone(false)
     setContact(EMPTY_CONTACT)
     setContactStatus({ kind: 'idle' })
   }, [id])
 
-  // Fetch lại khi đổi tin hoặc đổi trạng thái giả lập đăng nhập
   useEffect(() => {
     const controller = new AbortController()
     fetch(`/api/listings/${id}`, {
@@ -126,7 +178,7 @@ export function ListingDetailPage({ id, tab }: { id: string; tab: string }) {
         })
       })
     return () => controller.abort()
-  }, [id, demo])
+  }, [id])
 
   async function toggleFavorite(listing: Detail) {
     setSaving(true)
@@ -158,24 +210,32 @@ export function ListingDetailPage({ id, tab }: { id: string; tab: string }) {
         typeof body === 'object' && body !== null && 'isFavorite' in body
           ? Boolean((body as { isFavorite: unknown }).isFavorite)
           : !listing.isFavorite
-      setState({
-        kind: 'ok',
-        listing: { ...listing, isFavorite: nextFavorite },
-      })
-    } catch {
-      setNotice('Không kết nối được máy chủ.')
+
+      setState((current) =>
+        current.kind === 'ok'
+          ? {
+              kind: 'ok',
+              listing: { ...current.listing, isFavorite: nextFavorite },
+            }
+          : current,
+      )
+      setNotice(nextFavorite ? 'Đã lưu tin yêu thích.' : 'Đã bỏ lưu tin.')
+    } catch (reason) {
+      setNotice(
+        reason instanceof Error ? reason.message : 'Không cập nhật được yêu thích.',
+      )
     } finally {
       setSaving(false)
     }
   }
 
-  async function sendContact(event: FormEvent<HTMLFormElement>) {
+  async function submitContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setContactStatus({ kind: 'sending' })
     try {
       const response = await fetch(`/api/listings/${id}/contact`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', ...authHeaders() },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify(contact),
       })
       let body: unknown = null
@@ -192,239 +252,384 @@ export function ListingDetailPage({ id, tab }: { id: string; tab: string }) {
         })
         return
       }
+      setContact(EMPTY_CONTACT)
       setContactStatus({
         kind: 'ok',
-        message: 'Đã gửi liên hệ. Người bán sẽ sớm phản hồi.',
+        message: 'Đã gửi liên hệ cho người bán thành công.',
       })
-      setContact(EMPTY_CONTACT)
-    } catch {
-      setContactStatus({ kind: 'error', message: 'Không kết nối được máy chủ.' })
+    } catch (reason) {
+      setContactStatus({
+        kind: 'error',
+        message:
+          reason instanceof Error ? reason.message : 'Không gửi được liên hệ.',
+      })
     }
   }
 
-  if (state.kind === 'loading') {
-    return (
-      <main className="detail">
-        <a className="detail-back" href="#home">← Trang chủ</a>
-        <p role="status">Đang tải tin đăng…</p>
-      </main>
-    )
-  }
-
-  if (state.kind !== 'ok') {
-    const prefix =
-      state.kind === 'not-found'
-        ? 'Không tìm thấy tin đăng. '
-        : state.kind === 'gone'
-          ? 'Tin đăng đã bị xóa. '
-          : 'Không tải được tin đăng. '
-    return (
-      <main className="detail">
-        <a className="detail-back" href="#home">← Trang chủ</a>
-        <p role="alert">
-          {prefix}
-          {state.message}
-        </p>
-      </main>
-    )
-  }
-
-  const listing = state.listing
-  const seller = listing.seller ?? { name: 'Người bán', phone: null }
-  const images = Array.isArray(listing.images) ? listing.images : []
-  const similar = Array.isArray(listing.similar) ? listing.similar : []
-  const visibilityNotice =
-    listing.status !== 'approved'
-      ? (STATUS_NOTICE[listing.status] ?? 'Tin này chưa hiển thị công khai.')
-      : null
-
   return (
-    <main className="detail">
-      <a className="detail-back" href="#home">← Trang chủ</a>
-      <nav className="detail-tabs" aria-label="Các phần của tin">
-        {(
-          [
-            ['', 'Thông tin'],
-            ['lien-he', 'Liên hệ'],
-            ['tuong-tu', 'Tin tương tự'],
-          ] as [ListingTab, string][]
-        ).map(([key, label]) => (
-          <a
-            key={key}
-            href={listingHref(id, key)}
-            aria-current={currentTab === key ? 'page' : undefined}
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
+    <div className="ct-home-wrapper">
+      <SiteHeader active="home" />
 
-      {visibilityNotice && <p role="status">{visibilityNotice}</p>}
+      <main className="ct-detail-shell">
+        {state.kind === 'loading' && (
+          <div className="ct-detail-card">
+            <p className="ct-detail-muted">Đang tải thông tin sản phẩm…</p>
+          </div>
+        )}
 
-      {currentTab === '' && (
-        <>
-          {images.length > 0 ? (
+        {(state.kind === 'not-found' ||
+          state.kind === 'gone' ||
+          state.kind === 'error') && (
+          <div className="ct-detail-card ct-detail-empty">
+            <h1>
+              {state.kind === 'gone'
+                ? 'Tin đăng đã bị xóa'
+                : 'Không thể xem tin đăng'}
+            </h1>
+            <p>{state.message}</p>
+            <a className="button button-primary" href="#home">
+              Về trang chủ
+            </a>
+          </div>
+        )}
+
+        {state.kind === 'ok' && (() => {
+          const listing = state.listing
+          const images = listing.images
+          const activeIndex = Math.min(image, Math.max(0, images.length - 1))
+          const statusBanner = STATUS_NOTICE[listing.status]
+          const { summary, specs } = parseDescriptionAndSpecs(
+            listing.description,
+          )
+          const sellerInitial =
+            listing.seller.name.trim().charAt(0).toUpperCase() || 'N'
+
+          return (
             <>
-              <img
-                className="detail-image"
-                src={images[image]}
-                alt={listing.title}
-              />
-              {images.length > 1 && (
-                <div className="detail-gallery">
-                  {images.map((src, index) => (
-                    <button
-                      key={src}
-                      type="button"
-                      className="detail-thumb"
-                      onClick={() => setImage(index)}
-                      aria-pressed={index === image}
-                      aria-label={`Xem ảnh ${index + 1}`}
-                    >
-                      <img src={src} alt="" />
-                    </button>
-                  ))}
+              <nav className="ct-detail-breadcrumbs" aria-label="Đường dẫn">
+                <a href="#home">DaNang Market</a>
+                <span>/</span>
+                <a
+                  href={`#browse?category=${encodeURIComponent(listing.category)}`}
+                >
+                  {listing.category}
+                </a>
+                <span>/</span>
+                <span>{listing.location}</span>
+                <span>/</span>
+                <strong className="ct-bc-current">{listing.title}</strong>
+              </nav>
+
+              {statusBanner && (
+                <div className="ct-detail-status-banner" role="status">
+                  {statusBanner}
                 </div>
               )}
+
+              {/* KHỐI 2 CỘT CHỦ ĐẠO KIỂU CHỢ TỐT */}
+              <section className="ct-detail-card ct-detail-hero">
+                {/* CỘT TRÁI: GALLERY ẢNH */}
+                <div className="ct-gallery-col">
+                  <div className="ct-gallery-stage">
+                    {images.length > 0 ? (
+                      <img src={images[activeIndex]} alt={listing.title} />
+                    ) : (
+                      <div className="ct-gallery-empty">
+                        Người bán chưa đăng ảnh sản phẩm
+                      </div>
+                    )}
+
+                    {images.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="ct-gallery-arrow left"
+                          aria-label="Ảnh trước"
+                          onClick={() =>
+                            setImage((prev) =>
+                              prev <= 0 ? images.length - 1 : prev - 1,
+                            )
+                          }
+                        >
+                          ‹
+                        </button>
+                        <button
+                          type="button"
+                          className="ct-gallery-arrow right"
+                          aria-label="Ảnh tiếp"
+                          onClick={() =>
+                            setImage((prev) =>
+                              prev >= images.length - 1 ? 0 : prev + 1,
+                            )
+                          }
+                        >
+                          ›
+                        </button>
+                        <span className="ct-gallery-counter">
+                          {activeIndex + 1}/{images.length}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {images.length > 1 && (
+                    <div className="ct-gallery-thumbs">
+                      {images.map((src, index) => (
+                        <button
+                          key={src}
+                          type="button"
+                          className={`ct-thumb-btn ${index === activeIndex ? 'active' : ''}`}
+                          onClick={() => setImage(index)}
+                          aria-label={`Xem ảnh ${index + 1}`}
+                        >
+                          <img src={src} alt="" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* CỘT PHẢI: GIÁ, HÀNH ĐỘNG & NGƯỜI BÁN */}
+                <div className="ct-info-col">
+                  <div className="ct-title-row">
+                    <h1>{listing.title}</h1>
+                    <button
+                      type="button"
+                      className={`ct-save-btn ${listing.isFavorite ? 'saved' : ''}`}
+                      disabled={saving}
+                      onClick={() => void toggleFavorite(listing)}
+                    >
+                      {listing.isFavorite ? '♥ Đã lưu' : '♡ Lưu tin'}
+                    </button>
+                  </div>
+
+                  <div className="ct-detail-price">{money(listing.price)}</div>
+
+                  {notice && (
+                    <p className="ct-inline-notice" role="alert">
+                      {notice}
+                    </p>
+                  )}
+
+                  <ul className="ct-meta-list">
+                    <li>
+                      <span aria-hidden="true">📍</span>
+                      <span>{listing.location}</span>
+                    </li>
+                    <li>
+                      <span aria-hidden="true">🕒</span>
+                      <span>
+                        Đăng ngày{' '}
+                        {new Date(listing.createdAt).toLocaleDateString(
+                          'vi-VN',
+                        )}
+                      </span>
+                    </li>
+                    <li>
+                      <span aria-hidden="true">🏷️</span>
+                      <span>{listing.category}</span>
+                    </li>
+                  </ul>
+
+                  <div className="ct-primary-actions">
+                    {listing.seller.phone ? (
+                      showPhone ? (
+                        <a
+                          className="ct-btn-outline"
+                          href={`tel:${listing.seller.phone}`}
+                        >
+                          📞 Gọi {listing.seller.phone}
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ct-btn-outline"
+                          onClick={() => setShowPhone(true)}
+                        >
+                          📞 Hiện số {maskPhone(listing.seller.phone)}
+                        </button>
+                      )
+                    ) : (
+                      <span className="ct-btn-disabled">
+                        Không công khai SĐT
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      className="ct-btn-solid"
+                      onClick={() => messageInputRef.current?.focus()}
+                    >
+                      💬 Nhắn người bán
+                    </button>
+                  </div>
+
+                  {/* CARD NGƯỜI BÁN + FORM NHẮN NHANH */}
+                  <div className="ct-seller-box">
+                    <div className="ct-seller-row">
+                      <span className="ct-seller-avatar" aria-hidden="true">
+                        {sellerInitial}
+                      </span>
+                      <div>
+                        <strong>{listing.seller.name}</strong>
+                        <p className="ct-seller-sub">
+                          ● Đang hoạt động tại Đà Nẵng
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="ct-quick-chips">
+                      {QUICK_MESSAGES.map((text) => (
+                        <button
+                          key={text}
+                          type="button"
+                          className="ct-quick-chip"
+                          onClick={() => {
+                            setContact((prev) => ({ ...prev, message: text }))
+                            messageInputRef.current?.focus()
+                          }}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+
+                    <form className="ct-contact-form" onSubmit={submitContact}>
+                      <div className="ct-contact-row">
+                        <input
+                          value={contact.name}
+                          onChange={(e) =>
+                            setContact({ ...contact, name: e.target.value })
+                          }
+                          required
+                          minLength={2}
+                          placeholder="Tên của bạn *"
+                        />
+                        <input
+                          value={contact.phone}
+                          onChange={(e) =>
+                            setContact({ ...contact, phone: e.target.value })
+                          }
+                          required
+                          inputMode="tel"
+                          placeholder="Số điện thoại *"
+                        />
+                      </div>
+                      <div className="ct-contact-send-row">
+                        <textarea
+                          ref={messageInputRef}
+                          rows={2}
+                          value={contact.message}
+                          onChange={(e) =>
+                            setContact({ ...contact, message: e.target.value })
+                          }
+                          required
+                          minLength={10}
+                          placeholder="Nhắn hỏi mua hàng (tối thiểu 10 ký tự)..."
+                        />
+                        <button
+                          type="submit"
+                          className="ct-btn-solid"
+                          disabled={contactStatus.kind === 'sending'}
+                        >
+                          {contactStatus.kind === 'sending' ? 'Đang gửi' : 'Gửi'}
+                        </button>
+                      </div>
+                      {contactStatus.kind === 'ok' && (
+                        <p className="ct-form-ok" role="status">
+                          {contactStatus.message}
+                        </p>
+                      )}
+                      {contactStatus.kind === 'error' && (
+                        <p className="ct-form-err" role="alert">
+                          {contactStatus.message}
+                        </p>
+                      )}
+                    </form>
+                  </div>
+                </div>
+              </section>
+
+              {/* MÔ TẢ CHI TIẾT */}
+              <section className="ct-detail-card">
+                <h2 className="ct-section-title">Mô tả chi tiết</h2>
+                <p className="ct-description-body">
+                  {summary || 'Người bán chưa thêm mô tả chi tiết.'}
+                </p>
+              </section>
+
+              {/* BẢNG THÔNG TIN CHI TIẾT (2 CỘT KIỂU CHỢ TỐT) */}
+              {specs.length > 0 && (
+                <section className="ct-detail-card">
+                  <h2 className="ct-section-title">Thông tin chi tiết</h2>
+                  <div className="ct-specs-table">
+                    {specs.map((spec) => (
+                      <div className="ct-spec-row" key={spec.label}>
+                        <span className="ct-spec-label">{spec.label}:</span>
+                        <strong className="ct-spec-value">{spec.value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="ct-sell-similar-bar">
+                    <span>Bạn có sản phẩm tương tự?</span>
+                    <a href="#post" className="ct-sell-similar-btn">
+                      Đăng bán
+                    </a>
+                  </div>
+                </section>
+              )}
+
+              {/* TIN ĐĂNG TƯƠNG TỰ */}
+              <section className="ct-detail-card">
+                <div className="ct-similar-head">
+                  <h2 className="ct-section-title">Tin đăng tương tự</h2>
+                  <a
+                    href={`#browse?category=${encodeURIComponent(listing.category)}`}
+                  >
+                    Xem tất cả →
+                  </a>
+                </div>
+                {listing.similar.length > 0 ? (
+                  <div className="ct-similar-grid">
+                    {listing.similar.map((item) => (
+                      <a
+                        key={item.id}
+                        href={listingHref(item.id)}
+                        className="ct-similar-card"
+                      >
+                        <div className="ct-similar-thumb">
+                          {item.image ? (
+                            <img src={item.image} alt={item.title} loading="lazy" />
+                          ) : (
+                            <span>Chưa có ảnh</span>
+                          )}
+                        </div>
+                        <div className="ct-similar-body">
+                          <strong className="ct-similar-title">{item.title}</strong>
+                          <span className="ct-similar-price">
+                            {money(item.price)}
+                          </span>
+                          <span className="ct-similar-loc">
+                            📍 {item.location}
+                          </span>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="ct-detail-muted">
+                    Chưa có tin tương tự trong danh mục này.
+                  </p>
+                )}
+              </section>
             </>
-          ) : (
-            <div className="detail-image">Chưa có ảnh</div>
-          )}
+          )
+        })()}
+      </main>
 
-          <h1>{listing.title}</h1>
-          <p className="detail-price">{money(listing.price)}</p>
-          <p>
-            {listing.category} · {listing.location} ·{' '}
-            {new Date(listing.createdAt).toLocaleDateString('vi-VN')}
-          </p>
-          <p className="detail-seller">Người bán: {seller.name}</p>
-          <p className="detail-description">{listing.description}</p>
-
-          <button
-            className="button button-outline"
-            type="button"
-            disabled={saving}
-            onClick={() => toggleFavorite(listing)}
-          >
-            {listing.isFavorite ? '♥ Bỏ lưu' : '♡ Lưu tin'}
-          </button>
-          {notice && (
-            <p className="detail-notice" role="alert">
-              {notice}
-            </p>
-          )}
-
-          {import.meta.env.DEV && (
-            <label>
-              <input
-                type="checkbox"
-                checked={demo}
-                onChange={(event) => {
-                  if (event.target.checked)
-                    sessionStorage.setItem(DEMO_KEY, '1')
-                  else sessionStorage.removeItem(DEMO_KEY)
-                  setNotice('')
-                  setDemo(event.target.checked)
-                }}
-              />{' '}
-              Giả lập đăng nhập (chỉ khi phát triển)
-            </label>
-          )}
-        </>
-      )}
-
-      {currentTab === 'lien-he' && (
-        <>
-          <h2>Người bán: {seller.name}</h2>
-          {seller.phone ? (
-            <p>
-              <a className="button button-primary" href={`tel:${seller.phone}`}>
-                Gọi {seller.phone}
-              </a>{' '}
-              <a className="button button-outline" href={`sms:${seller.phone}`}>
-                Nhắn tin
-              </a>
-            </p>
-          ) : (
-            <p>Người bán không công khai số điện thoại.</p>
-          )}
-
-          <form className="detail-form" onSubmit={sendContact}>
-            <h3>Gửi liên hệ</h3>
-            <label>
-              Tên của bạn
-              <input
-                value={contact.name}
-                onChange={(event) =>
-                  setContact({ ...contact, name: event.target.value })
-                }
-                required
-                minLength={2}
-                autoComplete="name"
-              />
-            </label>
-            <label>
-              Số điện thoại
-              <input
-                value={contact.phone}
-                onChange={(event) =>
-                  setContact({ ...contact, phone: event.target.value })
-                }
-                required
-                inputMode="tel"
-                autoComplete="tel"
-              />
-            </label>
-            <label>
-              Nội dung
-              <textarea
-                value={contact.message}
-                onChange={(event) =>
-                  setContact({ ...contact, message: event.target.value })
-                }
-                rows={4}
-                required
-                minLength={10}
-              />
-            </label>
-            <button
-              className="button button-primary"
-              type="submit"
-              disabled={contactStatus.kind === 'sending'}
-            >
-              {contactStatus.kind === 'sending' ? 'Đang gửi…' : 'Gửi liên hệ'}
-            </button>
-            {contactStatus.kind === 'ok' && (
-              <p role="status">{contactStatus.message}</p>
-            )}
-            {contactStatus.kind === 'error' && (
-              <p className="detail-notice" role="alert">
-                {contactStatus.message}
-              </p>
-            )}
-          </form>
-        </>
-      )}
-
-      {currentTab === 'tuong-tu' && (
-        <>
-          {similar.length > 0 ? (
-            <>
-              <h2>Tin tương tự</h2>
-              <ul>
-                {similar.map((item) => (
-                  <li key={item.id}>
-                    <a href={listingHref(item.id)}>{item.title}</a> ·{' '}
-                    {money(item.price)} · {item.location}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>Chưa có tin tương tự.</p>
-          )}
-        </>
-      )}
-    </main>
+      <div className="ct-footer-wrap">
+        <SiteFooter />
+      </div>
+    </div>
   )
 }
