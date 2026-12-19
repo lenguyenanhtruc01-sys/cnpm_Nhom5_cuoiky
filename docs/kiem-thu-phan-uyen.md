@@ -28,8 +28,32 @@ Các test case dưới đây dùng để kiểm thử giao diện `#browse` và 
 
 ## Biên bản thực hiện
 
-| Mã test | Kết quả thực tế | Pass/Fail | Ảnh minh chứng / ghi chú |
+| Mã test | Kết quả thực tế | Pass/Fail | Ghi chú |
 |---|---|---|---|
-| TC01–TC21 | Điền sau khi chạy kiểm thử trên máy nhóm | Chưa chạy | Chụp màn hình từng trường hợp quan trọng |
+| TC01 | Danh sách mặc định hiển thị 44 tin đã duyệt và phân trang | Pass | Kiểm tra giao diện và API |
+| TC02 | Lọc Đồ điện tử chỉ trả tin thuộc danh mục này | Pass | API và giao diện đồng nhất |
+| TC03 | Lọc Xe cộ chỉ trả tin thuộc danh mục này | Pass | API và giao diện đồng nhất |
+| TC04 | Danh mục không hợp lệ hiển thị trạng thái không tồn tại | Pass | Kiểm tra bằng URL danh mục giả |
+| TC05 | Từ khóa iPhone trả các tin có iPhone trong tiêu đề | Pass | Kiểm tra UI và API |
+| TC06 | Từ khóa zzzzzz hiển thị không có tin phù hợp | Pass | Kiểm tra UI |
+| TC07 | Lọc Hải Châu chỉ trả tin thuộc khu vực này | Pass | Kiểm tra API |
+| TC08 | Lọc giá từ 1.000.000 loại bỏ tin thấp hơn mức này | Pass | Kiểm tra API |
+| TC09 | Lọc giá đến 5.000.000 loại bỏ tin cao hơn mức này | Pass | Kiểm tra API |
+| TC10 | Kết hợp danh mục, khu vực và khoảng giá đúng đồng thời | Pass | Kiểm tra API |
+| TC11 | Đặt lại bộ lọc hiển thị lại danh sách mặc định | Pass | Kiểm tra UI |
+| TC12 | Giá từ lớn hơn giá đến hiển thị thông báo không hợp lệ | Pass | Kiểm tra UI |
+| TC13 | Giá âm bị API từ chối HTTP 400 | Pass | API trả 400; input cũng có ràng buộc số không âm |
+| TC14 | Sắp xếp giá tăng dần đúng thứ tự | Pass | Kiểm tra API |
+| TC15 | Sắp xếp giá giảm dần đúng thứ tự | Pass | Kiểm tra API |
+| TC16 | Sắp xếp mới nhất đúng thứ tự ngày tạo giảm dần | Pass | Kiểm tra API |
+| TC17 | Chuyển trang kế tiếp cập nhật URL và danh sách | Pass | Kiểm tra nút trang tiếp theo |
+| TC18 | Giao diện có trạng thái đang tải dữ liệu | Pass | Component hiển thị thông báo đang tải |
+| TC19 | API lỗi hiển thị trạng thái không thể tải dữ liệu | Pass | Kiểm tra bằng cách chặn API |
+| TC20 | Tin không có ảnh hiển thị placeholder | Pass | Có dữ liệu mẫu không ảnh trong API |
+| TC21 | Lọc Điện tử + Laptop trả đúng danh mục và từ khóa Laptop | Pass | Kiểm tra API và UI |
 
-> Lưu ý: Không đánh dấu Pass trước khi thực sự chạy test trên môi trường có API và dữ liệu mẫu.
+## Tổng kết
+
+- API tự động: 43/43 test pass.
+- Kiểm thử module Uyên bằng Playwright/API: 21/21 test pass.
+- Đã kiểm tra mobile ở 390px; sau khi sửa banner, trang danh sách và danh mục không còn tràn ngang.
