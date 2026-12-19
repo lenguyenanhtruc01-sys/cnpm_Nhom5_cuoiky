@@ -94,6 +94,7 @@ function ClockIcon() {
 }
 
 export function BrowsePage() {
+  const [routeHash, setRouteHash] = useState(() => window.location.hash)
   const initial = useMemo(readQuery, [])
   const [keyword, setKeyword] = useState(initial.keyword)
   const [category, setCategory] = useState(initial.category)
@@ -109,9 +110,57 @@ export function BrowsePage() {
   const [showAllLocations, setShowAllLocations] = useState(false)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [applied, setApplied] = useState(initial)
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({})
 
   const categoryIsInvalid = Boolean(applied.category && !categories.some((item) => item.value === applied.category))
   const activeCategory = categories.find((item) => item.value === category)
+  const requestedSection = new URLSearchParams(routeHash.split('?')[1] ?? '').get('section')
+  const activeNav = requestedSection === 'categories' ? 'categories' : requestedSection === 'listings' ? 'listings' : 'listings'
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const nextHash = window.location.hash
+      setRouteHash(nextHash)
+      if (nextHash.startsWith('#browse')) {
+        const next = readQuery()
+        setKeyword(next.keyword)
+        setCategory(next.category)
+        setSubcategory(next.subcategory)
+        setLocation(next.location)
+        setMinPrice(next.minPrice)
+        setMaxPrice(next.maxPrice)
+        setSort(next.sort)
+        setPage(1)
+        setApplied(next)
+      }
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  useEffect(() => {
+    if (requestedSection !== 'categories' && requestedSection !== 'listings') return
+    const targetId = requestedSection === 'categories' ? 'browse-categories' : 'browse-listings'
+    window.requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }, [requestedSection])
+
+  useEffect(() => {
+    if (requestedSection !== 'categories') return
+    const controller = new AbortController()
+
+    void Promise.all(categories.map(async (item) => {
+      const response = await fetch(`/api/listings?category=${encodeURIComponent(item.value)}&page=1&pageSize=1`, { signal: controller.signal })
+      if (!response.ok) throw new Error('Không thể tải số lượng danh mục.')
+      const body = (await response.json()) as { total?: number }
+      return [item.value, body.total ?? 0] as const
+    })).then((entries) => {
+      if (!controller.signal.aborted) setCategoryCounts(Object.fromEntries(entries))
+    }).catch(() => {
+      if (!controller.signal.aborted) setCategoryCounts({})
+    })
+
+    return () => controller.abort()
+  }, [requestedSection])
 
   useEffect(() => {
     if (categoryIsInvalid) {
@@ -140,6 +189,7 @@ export function BrowsePage() {
         const body = (await response.json()) as ListingsResponse & { message?: string }
         if (!response.ok) throw new Error(body.message || 'Không thể tải tin đăng.')
         setData(body)
+        if (requestedSection) params.set('section', requestedSection)
         window.history.replaceState(null, '', `#browse?${params.toString()}`)
       })
       .catch((caught: unknown) => {
@@ -192,6 +242,38 @@ export function BrowsePage() {
     setError('')
   }
 
+  if (requestedSection === 'categories') {
+    return (
+      <div className="page-shell browse-shell">
+        <SiteHeader active="categories" />
+        <main className="categories-page">
+          <section className="categories-hero">
+            <p>Khám phá marketplace</p>
+            <h1>Danh mục sản phẩm</h1>
+            <span>Tìm nhanh món đồ bạn cần trong từng nhóm danh mục tại Đà Nẵng.</span>
+          </section>
+          <section className="category-directory" aria-label="Tất cả danh mục">
+            {categories.map((item) => (
+              <a
+                key={item.value}
+                className={`category-directory-card shortcut-${item.tone}`}
+                href={`#browse?section=listings&category=${encodeURIComponent(item.value)}`}
+              >
+                <span className="category-directory-icon"><CategoryIcon icon={item.icon} /></span>
+                <div>
+                  <h2>{item.label}</h2>
+                  <p>{categoryCounts[item.value] ?? '—'} tin đăng</p>
+                </div>
+                <span className="category-directory-arrow" aria-hidden="true">→</span>
+              </a>
+            ))}
+          </section>
+        </main>
+        <SiteFooter />
+      </div>
+    )
+  }
+
   const pageStart = data ? Math.max(1, Math.min(page - 2, data.totalPages - 4)) : 1
   const pageNumbers = data
     ? Array.from({ length: Math.min(data.totalPages, 5) }, (_, index) => pageStart + index)
@@ -199,7 +281,7 @@ export function BrowsePage() {
 
   return (
     <div className="page-shell browse-shell">
-      <SiteHeader active="home" />
+      <SiteHeader active={activeNav} />
       <main className="browse-page">
         <section className="browse-banner" aria-label="Tìm kiếm tin đăng tại Đà Nẵng">
           <form className="browse-search" onSubmit={applyFilters}>
@@ -210,7 +292,7 @@ export function BrowsePage() {
           </form>
         </section>
 
-        <section className="category-shortcuts" aria-label="Danh mục sản phẩm">
+        <section className="category-shortcuts" id="browse-categories" aria-label="Danh mục sản phẩm">
           {categories.map((item) => (
             <button key={item.value} type="button" className={`category-shortcut shortcut-${item.tone} ${category === item.value ? 'is-selected' : ''}`} onClick={() => chooseCategory(item.value)} aria-pressed={category === item.value}>
               <span className="category-shortcut-icon"><CategoryIcon icon={item.icon} /></span>
@@ -261,7 +343,7 @@ export function BrowsePage() {
             </form>
           </aside>
 
-          <section className="browse-results" aria-labelledby="results-title">
+          <section className="browse-results" id="browse-listings" aria-labelledby="results-title">
             <div className="results-heading-row">
               <div className="results-heading-copy">
                 <div className="breadcrumbs"><a href="#home">Trang chủ</a><span>›</span><span>{activeCategory?.label ?? 'Tin đăng'}</span></div>

@@ -133,7 +133,11 @@ function getStatusLabel(status: ListingStatus): string {
 }
 
 export function AccountListingsPage() {
-  const [tab, setTab] = useState<Tab>('account')
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab') === 'post'
+      ? 'post'
+      : 'account',
+  )
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [notice, setNotice] = useState('')

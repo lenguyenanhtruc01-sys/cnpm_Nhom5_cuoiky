@@ -110,3 +110,22 @@
 @media(max-width:650px){.browse-shell .site-header{width:94%;flex-wrap:wrap;padding:6px 0}.browse-shell .brand-mark-market{width:42px;height:42px}.browse-shell .brand-mark-market svg{width:42px;height:42px}.browse-shell .brand-name{font-size:16px}.browse-shell .main-nav{order:3;width:100%;height:38px;justify-content:space-around}.browse-shell .nav-link-active::after{right:0;left:0}.browse-shell .header-actions{margin-left:auto;border-left:0}.browse-shell .header-actions .button-primary{min-height:34px;padding:0 12px;font-size:12px}.browse-page{width:94%}.browse-banner{height:100px;margin:0 -3.2%;padding:10px 3%}.browse-search{width:100%;height:42px}.search-location{padding:0 8px;font-size:11px}.search-location>svg{width:13px}.search-submit{height:34px;padding:0 11px;font-size:12px}.browse-search input{padding:0 8px;font-size:12px}.category-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}.category-shortcut{min-height:64px}.category-shortcut-icon{width:29px;height:29px}.category-shortcut-icon svg{width:27px;height:27px}.browse-layout{grid-template-columns:1fr;gap:10px}.browse-sidebar{padding:14px}.sidebar-form{grid-template-columns:1fr 1fr;align-items:center;column-gap:10px}.sidebar-title{grid-column:1/-1;margin-bottom:3px}.sidebar-label{margin-top:4px}.location-options{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.show-locations{grid-column:1/-1}.price-inputs{grid-column:1/-1}.sidebar-submit,.sidebar-reset{margin-top:5px}.results-heading-row{align-items:flex-start;flex-direction:column}.results-tools{width:100%;justify-content:flex-end}.browse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.browse-card-content{min-height:83px;padding:7px}.browse-card-content h2{font-size:12px}.browse-card-price{font-size:14px}.browse-card-meta{font-size:9px;gap:4px}.browse-card-meta svg{width:11px;height:11px}.browse-list-view .browse-card{grid-template-columns:120px minmax(0,1fr)}}
 @media(max-width:390px){.browse-grid{grid-template-columns:1fr}.browse-list-view .browse-card{grid-template-columns:105px minmax(0,1fr)}.search-location{display:none}.category-shortcut{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.browse-card,.browse-card-image,.category-shortcut{transition:none}.browse-card-link:hover .browse-card{transform:none}}
+
+/* Anchor offsets for the header navigation */
+#browse-categories, #browse-results { scroll-margin-top: 90px; }
+
+/* Category directory page */
+.categories-page{width:min(96%,1500px);min-height:520px;margin:0 auto;padding:26px 0 50px}
+.categories-hero{min-height:210px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:38px 44px;border-radius:16px;background:linear-gradient(120deg,#edf5e8,#f5edda)}
+.categories-hero p{margin:0 0 8px;color:var(--color-green);font-size:12px;font-weight:850;text-transform:uppercase;letter-spacing:1.2px}
+.categories-hero h1{margin:0;color:var(--color-ink);font-size:38px;letter-spacing:-1.8px}
+.categories-hero>span{margin-top:10px;color:#66756b;font-size:14px}
+.category-directory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.category-directory-card{min-height:132px;display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;padding:18px;border:1px solid #e2e8e1;border-radius:14px;color:var(--color-ink);background:#fff;text-decoration:none;transition:.18s ease}
+.category-directory-card:hover{transform:translateY(-3px);border-color:#a5bea9;box-shadow:0 12px 28px rgb(28 69 46 / 8%)}
+.category-directory-icon{width:64px;height:64px;display:grid;place-items:center;border-radius:16px;background:#edf5e8}
+.category-directory-icon svg{width:34px;height:34px}
+.category-directory-card h2{margin:0;font-size:16px}.category-directory-card p{margin:6px 0 0;color:var(--color-muted);font-size:12px}
+.category-directory-arrow{color:#94a199;font-size:18px}
+@media(max-width:820px){.category-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.categories-page{width:94%;padding-top:16px}.categories-hero{min-height:180px;padding:28px 24px}.categories-hero h1{font-size:30px}.category-directory{grid-template-columns:1fr}.category-directory-card{min-height:112px}}
