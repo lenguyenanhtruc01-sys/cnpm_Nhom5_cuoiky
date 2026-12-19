@@ -57,3 +57,11 @@ Các test case dưới đây dùng để kiểm thử giao diện `#browse` và 
 - API tự động: 43/43 test pass.
 - Kiểm thử module Uyên bằng Playwright/API: 21/21 test pass.
 - Đã kiểm tra mobile ở 390px; sau khi sửa banner, trang danh sách và danh mục không còn tràn ngang.
+
+## Ảnh minh chứng kiểm thử
+
+- [Trang danh mục trên desktop](./kiem-thu-uyen-evidence/01-danh-muc-desktop.png)
+- [Danh sách tin trên desktop](./kiem-thu-uyen-evidence/02-danh-sach-desktop.png)
+- [Trạng thái không có kết quả tìm kiếm](./kiem-thu-uyen-evidence/03-khong-co-ket-qua.png)
+- [Trạng thái danh mục không hợp lệ](./kiem-thu-uyen-evidence/04-danh-muc-khong-hop-le.png)
+- [Danh sách tin trên mobile 390px](./kiem-thu-uyen-evidence/05-danh-sach-mobile.png)
