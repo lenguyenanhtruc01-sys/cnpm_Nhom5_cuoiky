@@ -49,6 +49,23 @@ uploadsRouter.post('/', requireAuth, (req, res) => {
       .json({ message: 'Kích thước ảnh phải lớn hơn 0 và tối đa 5MB.' })
   }
 
+  const signatures: Record<string, number[]> = {
+    'image/jpeg': [0xff, 0xd8, 0xff],
+    'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    'image/webp': [0x52, 0x49, 0x46, 0x46],
+    'image/gif': [0x47, 0x49, 0x46, 0x38],
+  }
+  const signature = signatures[mime]
+  if (
+    !signature ||
+    signature.length > buffer.length ||
+    signature.some((byte, index) => buffer[index] !== byte)
+  ) {
+    return res.status(400).json({
+      message: 'Nội dung tệp không khớp với định dạng ảnh đã khai báo.',
+    })
+  }
+
   mkdirSync(UPLOADS_DIR, { recursive: true })
   const fileName = `${randomUUID()}.${ext}`
   writeFileSync(path.join(UPLOADS_DIR, fileName), buffer)

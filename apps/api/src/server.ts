@@ -11,10 +11,15 @@ const app = express()
 // --- CORS cho dev (Vite proxy cũng ok, nhưng thêm để gọi trực tiếp từ :5173) ---
 app.use((req, res, next) => {
   const origin = req.header('origin')
+  const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
   const allowed =
     !origin ||
-    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ||
-    NODE_ENV === 'production'
+    (NODE_ENV !== 'production' &&
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) ||
+    (NODE_ENV === 'production' && allowedOrigins.includes(origin))
 
   if (allowed && origin) {
     res.setHeader('Access-Control-Allow-Origin', origin)

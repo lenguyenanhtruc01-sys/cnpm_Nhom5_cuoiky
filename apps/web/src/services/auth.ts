@@ -139,7 +139,6 @@ export async function logout(): Promise<void> {
 
 export interface ForgotPasswordResponse {
   message: string
-  demoOtp: string
 }
 
 export async function requestPasswordReset(

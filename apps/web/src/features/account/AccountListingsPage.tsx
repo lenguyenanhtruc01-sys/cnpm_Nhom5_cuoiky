@@ -161,7 +161,6 @@ export function AccountListingsPage({
   const [otpRequested, setOtpRequested] = useState(false)
   const [otp, setOtp] = useState('')
   const [newPassword, setNewPassword] = useState('')
-  const [demoOtp, setDemoOtp] = useState('')
 
   // Dữ liệu hồ sơ.
   const [profileName, setProfileName] = useState('')
@@ -303,12 +302,8 @@ export function AccountListingsPage({
 
     try {
       const result = await requestPasswordReset(email)
-
-      setDemoOtp(result.demoOtp)
       setOtpRequested(true)
-      setNotice(
-        'Mã OTP mô phỏng đã được tạo. Dùng mã hiển thị bên dưới để đặt lại mật khẩu.',
-      )
+      setNotice(result.message)
     } catch (reason) {
       showError(reason)
     } finally {
@@ -334,7 +329,6 @@ export function AccountListingsPage({
       setOtpRequested(false)
       setOtp('')
       setNewPassword('')
-      setDemoOtp('')
       setPassword('')
       setNotice('Đặt lại mật khẩu thành công. Bạn có thể đăng nhập.')
     } catch (reason) {
@@ -900,7 +894,7 @@ function parseDotPrice(formatted: string): number {
                 <div>
                   <h3>Quên mật khẩu</h3>
                   <p className="tuc-muted">
-                    Nhập email tài khoản để nhận mã OTP mô phỏng.
+                    Nhập email tài khoản để yêu cầu mã đặt lại mật khẩu.
                   </p>
                 </div>
               </div>
@@ -924,7 +918,7 @@ function parseDotPrice(formatted: string): number {
               ) : (
                 <form className="tuc-form" onSubmit={handleResetPassword}>
                   <p className="tuc-notice">
-                    Mã OTP demo của bạn: <strong>{demoOtp}</strong>
+                    Nhập mã OTP đã được cấp ở môi trường kiểm thử.
                     <br />
                     Mã có hiệu lực trong 5 phút.
                   </p>
@@ -966,7 +960,6 @@ function parseDotPrice(formatted: string): number {
                   setOtpRequested(false)
                   setOtp('')
                   setNewPassword('')
-                  setDemoOtp('')
                   clearMessages()
                 }}
               >

@@ -1,4 +1,5 @@
 
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import { hashPassword, signToken, verifyPassword } from './crypto.ts'
 import { requireAuth, type AuthenticatedRequest } from './middleware.ts'
@@ -12,10 +13,17 @@ import {
 
 export const authRouter = Router()
 
-// OTP cố định chỉ dùng cho chức năng quên mật khẩu giả lập.
-const DEMO_RESET_OTP = '123456'
-const resetRequests = new Map<string, number>()
+const resetRequests = new Map<string, { otpHash: string; expiry: number }>()
 const RESET_OTP_VALIDITY = 5 * 60 * 1000
+
+function timingSafeEqualOtp(left: string, right: string): boolean {
+  const leftBuffer = Buffer.from(left)
+  const rightBuffer = Buffer.from(right)
+  return (
+    leftBuffer.length === rightBuffer.length &&
+    timingSafeEqual(leftBuffer, rightBuffer)
+  )
+}
 
 function readString(body: Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
@@ -175,16 +183,24 @@ authRouter.post('/forgot-password', async (req, res, next) => {
     const user = await findUserByEmail(email)
 
     if (!user) {
-      return res.status(404).json({
-        message: 'Không tìm thấy tài khoản với email này.',
+      return res.status(200).json({
+        message: 'Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.',
       })
     }
 
-    resetRequests.set(email, Date.now() + RESET_OTP_VALIDITY)
+    const otp = String(randomInt(100000, 1000000))
+    resetRequests.set(email, {
+      otpHash: createHash('sha256').update(otp).digest('hex'),
+      expiry: Date.now() + RESET_OTP_VALIDITY,
+    })
 
+    // Khi chưa cấu hình nhà cung cấp email, không trả OTP qua API.
+    // Ở môi trường demo, OTP có thể được ghi ra log server để kiểm thử nội bộ.
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(`[Password reset] OTP ${email}: ${otp}`)
+    }
     return res.json({
-      message: 'Đã tạo mã OTP giả lập.',
-      demoOtp: DEMO_RESET_OTP,
+      message: 'Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.',
     })
   } catch (error) {
     return next(error)
@@ -211,9 +227,9 @@ authRouter.post('/reset-password', async (req, res, next) => {
       })
     }
 
-    const expiry = resetRequests.get(email)
+    const request = resetRequests.get(email)
 
-    if (!expiry || Date.now() > expiry) {
+    if (!request || Date.now() > request.expiry) {
       resetRequests.delete(email)
 
       return res.status(400).json({
@@ -221,7 +237,11 @@ authRouter.post('/reset-password', async (req, res, next) => {
       })
     }
 
-    if (otp !== DEMO_RESET_OTP) {
+    const otpHash = createHash('sha256').update(otp).digest('hex')
+    if (
+      otpHash.length !== request.otpHash.length ||
+      !timingSafeEqualOtp(otpHash, request.otpHash)
+    ) {
       return res.status(400).json({
         message: 'Mã OTP không chính xác.',
       })

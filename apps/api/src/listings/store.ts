@@ -1,3 +1,5 @@
+import { pool } from '../db.ts'
+
 export type ListingStatus =
   | 'approved'
   | 'pending'
@@ -726,22 +728,137 @@ const listings: ListingRecord[] = [
   },
 ]
 
+const useMemoryStore =
+  process.env.NODE_ENV === 'test' ||
+  !process.env.PGDATABASE ||
+  !process.env.PGPASSWORD
 const favorites = new Map<string, Set<string>>()
 const contacts: ContactRecord[] = []
 
-export function findListing(id: string): ListingRecord | undefined {
+type ListingRow = {
+  ma_tin_dang: number
+  trang_thai: 'cho_duyet' | 'da_duyet' | 'tu_choi' | 'da_an' | 'da_xoa'
+  ly_do_tu_choi: string | null
+  tieu_de: string
+  gia: string | number
+  mo_ta: string
+  ten_danh_muc: string
+  khu_vuc: string
+  ngay_tao: Date | string
+  ma_nguoi_dung_code: string | null
+  ma_nguoi_dang: number
+  ho_ten: string
+  so_dien_thoai: string | null
+  cong_khai_sdt: boolean
+  anh_urls?: string[]
+}
+
+function statusFromDb(status: ListingRow['trang_thai']): ListingStatus {
+  const map: Record<ListingRow['trang_thai'], ListingStatus> = {
+    cho_duyet: 'pending',
+    da_duyet: 'approved',
+    tu_choi: 'rejected',
+    da_an: 'hidden',
+    da_xoa: 'deleted',
+  }
+  return map[status]
+}
+
+function statusToDb(status: ListingStatus): ListingRow['trang_thai'] {
+  const map: Record<ListingStatus, ListingRow['trang_thai']> = {
+    pending: 'cho_duyet',
+    approved: 'da_duyet',
+    rejected: 'tu_choi',
+    hidden: 'da_an',
+    deleted: 'da_xoa',
+  }
+  return map[status]
+}
+
+function mapListing(row: ListingRow): ListingRecord {
+  const images = row.anh_urls ?? []
+  return {
+    id: String(row.ma_tin_dang),
+    status: statusFromDb(row.trang_thai),
+    rejectionReason: row.ly_do_tu_choi ?? undefined,
+    title: row.tieu_de,
+    price: Number(row.gia),
+    description: row.mo_ta,
+    category: row.ten_danh_muc,
+    location: row.khu_vuc,
+    createdAt: new Date(row.ngay_tao).toISOString(),
+    images,
+    seller: {
+      name: row.ho_ten,
+      phone: row.cong_khai_sdt ? row.so_dien_thoai : null,
+    },
+    ownerId: row.ma_nguoi_dung_code ?? `u${row.ma_nguoi_dang}`,
+  }
+}
+
+async function findListingRow(id: string): Promise<ListingRow | undefined> {
+  const numericId = Number(id)
+  if (!Number.isInteger(numericId) || numericId < 1) return undefined
+  const result = await pool.query<ListingRow>(
+    `SELECT t.*, d.ten_danh_muc, u.ho_ten, u.so_dien_thoai,
+            u.ma_nguoi_dung_code,
+            COALESCE(
+              ARRAY(
+                SELECT h.duong_dan_anh
+                FROM hinh_anh_tin_dang h
+                WHERE h.ma_tin_dang = t.ma_tin_dang
+                ORDER BY h.thu_tu, h.ma_hinh_anh
+              ),
+              ARRAY[]::text[]
+            ) AS anh_urls
+     FROM tin_dang t
+     JOIN danh_muc d ON d.ma_danh_muc = t.ma_danh_muc
+     JOIN nguoi_dung u ON u.ma_nguoi_dung = t.ma_nguoi_dang
+     WHERE t.ma_tin_dang = $1
+     LIMIT 1`,
+    [numericId],
+  )
+  return result.rows[0]
+}
+
+export function findListing(
+  id: string,
+): ListingRecord | undefined {
+  if (useMemoryStore) {
+    return listings.find((listing) => listing.id === id)
+  }
   return listings.find((listing) => listing.id === id)
 }
 
-export function isOwner(listing: ListingRecord, user: string | null): boolean {
+export function isOwner(
+  listing: ListingRecord,
+  user: string | null,
+): boolean {
   return user !== null && listing.ownerId === user
 }
 
-export function isFavorite(user: string, listingId: string): boolean {
+export function isFavorite(
+  user: string,
+  listingId: string,
+): boolean {
+  if (useMemoryStore) {
+    return favorites.get(user)?.has(listingId) ?? false
+  }
   return favorites.get(user)?.has(listingId) ?? false
 }
 
-export function setFavorite(user: string, listingId: string, value: boolean): void {
+export function setFavorite(
+  user: string,
+  listingId: string,
+  value: boolean,
+): void {
+  if (useMemoryStore) {
+    const current = favorites.get(user) ?? new Set<string>()
+    if (value) current.add(listingId)
+    else current.delete(listingId)
+    favorites.set(user, current)
+    return
+  }
   const current = favorites.get(user) ?? new Set<string>()
   if (value) current.add(listingId)
   else current.delete(listingId)
@@ -754,6 +871,15 @@ export function addContact(input: {
   phone: string
   message: string
 }): ContactRecord {
+  if (useMemoryStore) {
+    const record: ContactRecord = {
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      ...input,
+    }
+    contacts.push(record)
+    return record
+  }
   const record: ContactRecord = {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),

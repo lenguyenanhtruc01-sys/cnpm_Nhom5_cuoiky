@@ -7,7 +7,24 @@ export interface TokenPayload {
   exp: number
 }
 
-const getSecret = () => process.env.JWT_SECRET ?? 'danang-market-dev-secret'
+let developmentSecret: string | undefined
+
+function getSecret(): string {
+  const configured = process.env.JWT_SECRET?.trim()
+  if (configured) {
+    if (configured.length < 32) {
+      throw new Error('JWT_SECRET phải có ít nhất 32 ký tự.')
+    }
+    return configured
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET bắt buộc trong môi trường production.')
+  }
+
+  developmentSecret ??= randomBytes(32).toString('hex')
+  return developmentSecret
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex')

@@ -1,349 +1,380 @@
 # DaNang Market
 
-![Trạng thái dự án](https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-kh%E1%BB%9Fi%20t%E1%BA%A1o-orange)
-![React](https://img.shields.io/badge/React-19.3.1-61DAFB?logo=react&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8.4.4-646CFF?logo=vite&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white)
+![Trạng thái dự án](https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-0.1.0-blue)
+![React](https://img.shields.io/badge/React-19.3.1-61DAFB)
+![Vite](https://img.shields.io/badge/Vite-8.4.4-646CFF)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6)
 
-**DaNang Market** là nền tảng rao vặt trực tuyến hướng đến người mua và người bán tại thành phố Đà Nẵng. Repository hiện ở giai đoạn khởi tạo: đã có khung giao diện trang chủ và API kiểm tra sức khỏe; các nghiệp vụ mua bán chưa được triển khai.
+**DaNang Market** là website rao vặt mua bán trực tuyến phục vụ người mua, người bán và quản trị viên tại thành phố Đà Nẵng. Dự án tham khảo mô hình Chợ Tốt về cách tổ chức trải nghiệm nhưng sử dụng tên thương hiệu, mã nguồn, dữ liệu mẫu và hình ảnh do nhóm tự xây dựng hoặc có quyền sử dụng.
 
 ## Mục lục
 
 - [Giới thiệu](#giới-thiệu)
 - [Mục tiêu](#mục-tiêu)
-- [Đối tượng và vai trò](#đối-tượng-và-vai-trò)
 - [Trạng thái chức năng](#trạng-thái-chức-năng)
-- [Công nghệ](#công-nghệ)
-- [Cấu trúc repository](#cấu-trúc-repository)
+- [Công nghệ sử dụng](#công-nghệ-sử-dụng)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Yêu cầu môi trường](#yêu-cầu-môi-trường)
-- [Cài đặt và chạy](#cài-đặt-và-chạy)
+- [Cài đặt và chạy dự án](#cài-đặt-và-chạy-dự-án)
+- [Cấu hình PostgreSQL](#cấu-hình-postgresql)
 - [Biến môi trường](#biến-môi-trường)
-- [Hướng dẫn sử dụng](#hướng-dẫn-sử-dụng)
 - [Kiểm tra và kiểm thử](#kiểm-tra-và-kiểm-thử)
-- [Quy trình Git và Pull Request](#quy-trình-git-và-pull-request)
-- [Thành viên nhóm](#thành-viên-nhóm)
-- [Hướng phát triển](#hướng-phát-triển)
-- [Bản quyền và ghi nhận](#bản-quyền-và-ghi-nhận)
+- [Thông tin nhóm](#thông-tin-nhóm)
+- [Phân công công việc](#phân-công-công-vệc)
+- [Phân công 4 hạng mục bài tập lớn](#phân-công-4-hạng-mục-bài-tập-lớn)
+- [Hạn chế và hướng phát triển](#hạn-chế-và-hướng-phát-triển)
 
 ## Giới thiệu
 
-DaNang Market hướng tới việc kết nối người mua và người bán trong phạm vi Đà Nẵng, hỗ trợ đăng tin, khám phá sản phẩm, tìm kiếm thông tin và liên hệ người bán. Đối tượng dự kiến gồm khách truy cập, người dùng đăng tin và quản trị viên. Mục tiêu là tổ chức thông tin rao vặt địa phương theo cách dễ tiếp cận và thuận tiện sử dụng.
+DaNang Market hỗ trợ:
 
-Hiện tại, repository mới có giao diện khởi tạo và endpoint kiểm tra API. Phần giới thiệu sản phẩm mô tả định hướng, không phải các nghiệp vụ đã hoàn thành.
+- Khám phá danh mục và tin đăng tại Đà Nẵng.
+- Tìm kiếm, lọc, sắp xếp và phân trang tin đăng.
+- Xem chi tiết, hình ảnh, thông tin người bán và tin tương tự.
+- Lưu tin yêu thích và gửi liên hệ cho người bán.
+- Đăng ký, đăng nhập, cập nhật tài khoản và đặt lại mật khẩu.
+- Đăng, sửa, xóa và theo dõi trạng thái tin cá nhân.
+- Kiểm duyệt tin và xử lý báo cáo dành cho quản trị viên.
 
 ## Mục tiêu
 
-- Xây dựng nền tảng rao vặt trực tuyến phục vụ khu vực Đà Nẵng.
-- Hỗ trợ đăng tin, tìm kiếm, lọc và xem chi tiết tin đăng.
-- Hướng tới quản lý tài khoản và tin đăng cá nhân.
-- Hướng tới chức năng quản trị, kiểm duyệt và xử lý báo cáo.
-- Thực hành quy trình phân tích, thiết kế, phát triển, review và kiểm thử phần mềm theo nhóm.
-
-## Đối tượng và vai trò
-
-| Vai trò | Trạng thái hiện tại |
-|---|---|
-| Khách truy cập | Có thể xem trang chủ khởi tạo. Danh mục và tin đăng thật chưa có. |
-| Người dùng đã đăng ký | Đăng ký, đăng nhập và quản lý tài khoản chưa được triển khai. |
-| Người đăng tin | Tạo, sửa, xóa và quản lý tin chưa được triển khai. |
-| Quản trị viên | Quản lý người dùng, danh mục và kiểm duyệt chưa được triển khai. |
+- Tạo nền tảng rao vặt trực tuyến dễ sử dụng cho khu vực Đà Nẵng.
+- Kết nối người mua và người bán qua tin đăng và biểu mẫu liên hệ.
+- Hỗ trợ quản trị viên duyệt, từ chối, ẩn và xử lý tin đăng.
+- Thực hành phát triển monorepo, REST API, kiểm thử, kiểm duyệt mã nguồn và tích hợp nhóm.
 
 ## Trạng thái chức năng
 
 ### Đã triển khai
 
-- Trang chủ responsive, hỗ trợ bố cục trên desktop, tablet và mobile.
-- Các component giao diện dùng chung: Button, Input, ListingCard, FilterBar và Notification.
-- Chuẩn hóa màu sắc, kiểu chữ, khoảng cách, trạng thái hover, focus và disabled.
-- Hiển thị danh mục và tin đăng bằng dữ liệu mẫu (mock data).
-- Hỗ trợ tìm kiếm tin đăng theo từ khóa và lọc theo danh mục trên giao diện.
-- Hiển thị thông báo khi không tìm thấy tin đăng phù hợp.
-- Có placeholder khi tin đăng chưa có hình ảnh.
-- Hiển thị trạng thái kết nối API trên trang chủ.
-- API có endpoint `GET /api/health`.
-- Vite proxy các request `/api` đến API cục bộ.
-- Module danh mục và danh sách tin (nhánh `uyen`): trang danh mục, danh mục con, danh sách tin theo danh mục/khu vực, thẻ tin đầy đủ (ảnh, tiêu đề, giá, địa điểm, thời gian đăng).
-- Tìm kiếm theo từ khóa; lọc theo danh mục, khu vực, khoảng giá; sắp xếp theo giá tăng/giảm hoặc thời gian đăng; phân trang.
-- Xử lý trạng thái: đang tải, không có kết quả, lỗi truy vấn, danh mục không tồn tại.
-- Bộ Unit Test tự động (Vitest) cho các hàm logic: format tiền/ngày, validate khoảng giá, truyền điều kiện tìm kiếm, phân trang.
-### Chưa triển khai
+- Trang chủ responsive với header, tìm kiếm, danh mục nổi bật và tin mới.
+- Danh mục, danh mục con và trang danh sách tin.
+- Tìm kiếm theo từ khóa, lọc danh mục/khu vực/khoảng giá, sắp xếp và phân trang.
+- Trạng thái tải dữ liệu, không có kết quả và lỗi truy vấn.
+- Trang chi tiết tin với ảnh, thông tin sản phẩm, người bán, tin tương tự, lưu tin và liên hệ.
+- Đăng ký, đăng nhập, đăng xuất, xem/cập nhật tài khoản và đặt lại mật khẩu.
+- Đăng tin, sửa tin, xóa mềm tin và quản lý tin cá nhân.
+- Upload ảnh base64 và phục vụ ảnh qua API.
+- Kiểm duyệt tin: duyệt, từ chối, ẩn và xem danh sách quản trị.
+- Xử lý báo cáo tin đăng.
+- API kiểm tra sức khỏe và kết nối cơ sở dữ liệu.
+- Dữ liệu mẫu khi chạy kiểm thử hoặc khi cấu hình PostgreSQL chưa được cung cấp.
 
-- Đăng ký, đăng nhập, đăng xuất và phân quyền.
-- Tạo, cập nhật, xóa, tải ảnh hoặc kiểm duyệt tin đăng.
-- Yêu thích, liên hệ người bán và báo cáo vi phạm.
-- Kết nối PostgreSQL, schema, migration và seed.
+### Chưa đạt trạng thái vận hành hoàn chỉnh
 
-Các nút đăng nhập/đăng tin hiện bị vô hiệu hóa có chủ đích; chúng chưa dẫn đến route chưa tồn tại.
+- Chưa có nhà cung cấp email thực tế để gửi OTP quên mật khẩu.
+- PostgreSQL, migration và seed đã có trong repository nhưng cần mật khẩu/cấu hình môi trường hợp lệ để kết nối và xác nhận chạy bền trên máy từng người.
+- Một số thư viện hoặc dữ liệu ảnh bên ngoài có thể phụ thuộc mạng khi hiển thị.
 
-## Công nghệ
+## Công nghệ sử dụng
 
-Phiên bản thư viện dưới đây được xác minh từ manifest và lockfile hiện tại.
+| Thành phần | Công nghệ | Phiên bản hoặc công cụ |
+|---|---|---|
+| Ngôn ngữ | TypeScript, JavaScript | TypeScript 7.0.2 |
+| Frontend | React | 19.3.1 |
+| Công cụ frontend | Vite | 8.4.4 |
+| Runtime backend | Node.js | 24.20.0 |
+| Backend | Express | `^5.1.0` trong `apps/api/package.json` |
+| Cơ sở dữ liệu | PostgreSQL | Schema và migration trong `database/` |
+| PostgreSQL client | `pg` | `^8.23.1` |
+| Cấu hình môi trường | dotenv | `^16.6.1` |
+| Kiểm thử frontend | Vitest | `^5.1.2` |
+| Kiểm thử API | Node.js Test Runner | `node --test` |
+| Kiểm thử component | Testing Library, jsdom | Có trong workspace frontend |
+| Lint | oxlint | `^1.97.0` |
+| Package manager | npm workspaces | `npm@11.19.0` |
+| Quản lý mã nguồn | Git/GitHub | Quy trình branch và Pull Request |
 
-| Thành phần | Công nghệ | Phiên bản | Vai trò |
-|---|---|---:|---|
-| Frontend | React | 19.3.1 | Xây dựng giao diện |
-| Công cụ frontend | Vite | 8.4.4 | Dev server và build |
-| Ngôn ngữ | TypeScript | 7.0.2 | Kiểu tĩnh cho frontend và API |
-| Backend | Node.js | 24.20.0 (được ghim trong `.nvmrc`) | Runtime API |
-| HTTP framework | Express | 5.3.0 | Endpoint REST ban đầu |
-| Cấu hình môi trường | dotenv | 16.6.1 | Đọc biến môi trường cho API |
-| Package manager | npm | 11.19.0 | Workspaces và lockfile |
-| Lint | oxlint | 1.98.0 | Kiểm tra mã nguồn |
-| Cơ sở dữ liệu dự kiến | PostgreSQL | Chưa chốt phiên bản/cấu hình | Chưa kết nối trong scaffold |
-
-## Cấu trúc repository
+## Cấu trúc thư mục
 
 ```text
-cnpm_Nhom5_cuoiky/
+cnpm_Nhom5_cuoiky-main/
 ├── apps/
 │   ├── api/
 │   │   ├── src/
-│   │   │   ├── listings/
-│   │   │   │   └── store.ts
-│   │   │   └── server.ts
+│   │   │   ├── auth/          # JWT, mật khẩu, xác thực và tài khoản
+│   │   │   ├── listings/      # Danh sách, chi tiết, tin yêu thích, liên hệ
+│   │   │   ├── admin/         # Route quản trị
+│   │   │   ├── uploads/       # Upload và phục vụ hình ảnh
+│   │   │   ├── app.ts         # Thiết lập Express và routes
+│   │   │   ├── db.ts          # Kết nối PostgreSQL
+│   │   │   └── server.ts      # CORS, middleware và khởi động server
+│   │   ├── test/              # Unit/API test Node.js
 │   │   ├── .env.example
-│   │   ├── package.json
-│   │   └── tsconfig.json
+│   │   └── package.json
 │   └── web/
 │       ├── src/
-│       │   ├── components/
-│       │   │   ├── BrandLogo.tsx
-│       │   │   ├── Button.tsx
-│       │   │   ├── FilterBar.tsx
-│       │   │   ├── Input.tsx
-│       │   │   ├── ListingCard.tsx
-│       │   │   ├── Notification.tsx
-│       │   │   ├── SiteFooter.tsx
-│       │   │   ├── SiteHeader.tsx
-│       │   │   └── shared.css
-│       │   ├── features/
-│       │   │   ├── account/
-│       │   │   ├── browse/
-│       │   │   │   ├── BrowsePage.tsx
-│       │   │   │   ├── browse.css
-│       │   │   │   ├── browseUtils.ts
-│       │   │   │   └── browseUtils.test.ts
-│       │   │   ├── home/
-│       │   │   │   ├── HomePage.tsx
-│       │   │   │   └── home.css
-│       │   │   └── listing/
-│       │   ├── services/
-│       │   │   ├── api.ts
-│       │   │   └── listing-link.ts
-│       │   ├── App.tsx
-│       │   ├── index.css
+│       │   ├── components/    # Header, footer, button, input và component dùng chung
+│       │   ├── features/      # Trang chủ, danh mục, chi tiết, tài khoản, quản trị
+│       │   ├── services/      # Gọi API, xác thực và điều hướng hash
 │       │   └── main.tsx
-│       ├── .gitignore
-│       ├── .oxlintrc.json
-│       ├── index.html
-│       ├── package.json
-│       ├── tsconfig.json
-│       ├── tsconfig.app.json
-│       ├── tsconfig.node.json
-│       ├── vite.config.ts
-│       └── vitest.config.ts
+│       └── package.json
 ├── database/
+│   ├── migrations/            # Schema PostgreSQL
+│   ├── seeds/                 # Dữ liệu khởi tạo
 │   └── README.md
 ├── docs/
 │   ├── architecture.md
 │   ├── huong-dan-module-uyen.md
 │   ├── kiem-thu-phan-uyen.md
 │   ├── kiem-thu-uyen-evidence/
-│   │   ├── 01-danh-muc-desktop.png
-│   │   ├── 02-danh-sach-desktop.png
-│   │   ├── 03-khong-co-ket-qua.png
-│   │   ├── 04-danh-muc-khong-hop-le.png
-│   │   └── 05-danh-sach-mobile.png
 │   ├── release-notes.md
-│   └── ui-testing-checklist.md
-├── .gitignore
-├── .nvmrc
-├── package.json
+│   ├── ui-testing-checklist.md
+│   └── listing-detail.md
+├── package.json               # npm workspaces và lệnh chung
 ├── package-lock.json
 └── README.md
 ```
 
-- `apps/web`: ứng dụng React, component dùng chung, trang chủ và client gọi API.
-- `apps/api`: Express API và cấu hình TypeScript phía server.
-- `database/`: ghi nhận trạng thái và các quyết định database còn chờ nhóm thống nhất.
-- `docs/architecture.md`: kiến trúc và quy ước tích hợp ban đầu.
-- `package.json`: npm workspaces và các lệnh chạy chung.
-
 ## Yêu cầu môi trường
 
-- Windows, macOS hoặc Linux có thể dùng nếu cài được runtime tương thích; hiện việc kiểm tra thực tế được thực hiện trên Windows.
-- Node.js `>=22.18.0`; phiên bản khuyến nghị/được ghim là `24.20.0`.
-- npm `11.19.0` và Git.
-- Visual Studio Code được khuyến nghị, không bắt buộc.
-- PostgreSQL chưa cần để chạy scaffold hiện tại; cần khi nhóm triển khai tích hợp dữ liệu.
+- Windows, macOS hoặc Linux có runtime tương thích.
+- Node.js `>=22.18.0`; phiên bản được ghim trong `.nvmrc` là `24.20.0`.
+- npm `11.19.0` được ghi trong manifest.
+- PostgreSQL nếu muốn chạy lưu trữ dữ liệu lâu dài thay vì fallback test/demo.
+- Git để clone và quản lý mã nguồn.
 
-## Cài đặt và chạy
+## Cài đặt và chạy dự án
 
-Clone nhánh khởi tạo (khi nhánh này đã được push):
+Mở terminal tại thư mục gốc repository.
+
+### 1. Clone và cài dependencies
 
 ```bash
-git clone --branch feature/project-bootstrap https://github.com/lenguyenanhtruc01-sys/cnpm_Nhom5_cuoiky.git
-cd cnpm_Nhom5_cuoiky
+git clone <repository-url>
+cd cnpm_Nhom5_cuoiky-main
 npm ci
 ```
 
-Sau khi clone hoặc chuyển sang nhánh có scaffold:
+Nếu repository đã tồn tại, bỏ bước clone và đặt terminal tại thư mục gốc.
 
-1. Tạo file cấu hình API từ mẫu.
+### 2. Tạo file cấu hình
 
-   PowerShell:
+PowerShell:
 
-   ```powershell
-   Copy-Item apps/api/.env.example apps/api/.env
-   ```
+```powershell
+Copy-Item apps/api/.env.example apps/api/.env
+```
 
-   macOS/Linux:
+macOS/Linux:
 
-   ```bash
-   cp apps/api/.env.example apps/api/.env
-   ```
+```bash
+cp apps/api/.env.example apps/api/.env
+```
 
-2. Khởi động frontend và API cùng lúc:
+Không commit file `.env` chứa thông tin xác thực.
 
-   ```bash
-   npm.cmd run dev
-   ```
+### 3. Khởi động cùng frontend và backend
 
-3. Mở `http://localhost:5173`. API chạy tại `http://localhost:3001`; Vite chuyển tiếp `/api` đến API.
+Từ thư mục gốc:
 
-Nếu cổng 5173 đang được sử dụng, Vite có thể chọn cổng khác và in địa chỉ trong terminal. Hiện không cần cấu hình database để chạy trang chủ và endpoint health.
+```powershell
+npm.cmd run dev
+```
+
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:3001`
+- Vite proxy `/api` tới backend.
+
+### 4. Chạy riêng từng phần
+
+Backend:
+
+```powershell
+npm.cmd run dev:api
+```
+
+Frontend:
+
+```powershell
+npm.cmd run dev:web
+```
+
+### 5. Kiểm tra API
+
+```text
+GET http://localhost:3001/api/health
+GET http://localhost:3001/api/health/db
+```
+
+## Cấu hình PostgreSQL
+
+Tạo database và áp dụng migration:
+
+```sql
+CREATE DATABASE danang_market;
+```
+
+Chạy migration và seed từ thư mục gốc. Hãy thay các đường dẫn hoặc thông tin đăng nhập phù hợp với PostgreSQL đang sử dụng:
+
+```powershell
+psql -U postgres -d danang_market -f database/migrations/001_khoi_tao_csdl.sql
+psql -U postgres -d danang_market -f database/migrations/002_bo_sung_ma_nguoi_dung_code.sql
+psql -U postgres -d danang_market -f database/seeds/001_du_lieu_mau.sql
+```
+
+Sau đó cập nhật `apps/api/.env` với `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` và `PGPASSWORD`.
 
 ## Biến môi trường
 
-Mẫu cấu hình ở [`apps/api/.env.example`](./apps/api/.env.example). Không commit file `.env`.
+Mẫu cấu hình nằm tại [`apps/api/.env.example`](./apps/api/.env.example).
 
-| Tên biến | Bắt buộc | Giá trị mặc định | Ý nghĩa |
-|---|---|---|---|
-| `PORT` | Không | `3001` | Cổng API; chỉ dùng số nguyên từ 1 đến 65535. |
-
-Không có thông tin bí mật trong file mẫu. Chưa có biến kết nối PostgreSQL vì API chưa kết nối cơ sở dữ liệu.
-
-## Hướng dẫn sử dụng
-
-- **Khách truy cập:** xem trang chủ và theo các liên kết đến khu vực danh mục/tin đăng trong trang. Các khu vực hiện hiển thị trạng thái chờ dữ liệu.
-- **Người dùng/người đăng tin:** các chức năng tài khoản và đăng tin chưa có; nút liên quan đang vô hiệu hóa.
-- **Quản trị viên:** chưa có giao diện hoặc API quản trị.
-- **Kiểm tra API:** gọi `GET http://localhost:3001/api/health`; khi hoạt động, API trả JSON có `status: "ok"`.
+| Tên biến | Bắt buộc production | Mục đích |
+|---|---|---|
+| `PORT` | Không | Cổng API, mặc định `3001` |
+| `HOST` | Không | Địa chỉ lắng nghe, mặc định `0.0.0.0` |
+| `NODE_ENV` | Có trong môi trường triển khai | Chọn development/test/production |
+| `JWT_SECRET` | Có | Khóa ký JWT, tối thiểu 32 ký tự |
+| `CORS_ORIGINS` | Có trong production | Danh sách origin được phép, phân cách bằng dấu phẩy |
+| `PGHOST` | Khi dùng PostgreSQL | Host PostgreSQL |
+| `PGPORT` | Khi dùng PostgreSQL | Cổng PostgreSQL |
+| `PGDATABASE` | Khi dùng PostgreSQL | Tên database |
+| `PGUSER` | Khi dùng PostgreSQL | Tài khoản PostgreSQL |
+| `PGPASSWORD` | Khi dùng PostgreSQL | Mật khẩu PostgreSQL |
 
 ## Kiểm tra và kiểm thử
 
-Các lệnh đã được khai báo:
+Chạy từ thư mục gốc:
 
-```bash
-npm run lint
-npm run typecheck
-npm run build
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
 ```
 
-### Unit Test tự động (module Uyên)
+Chạy unit test frontend:
 
-Đã cấu hình **Vitest** cho phần web. Chạy test tại thư mục `apps/web`:
-
-```bash
+```powershell
 cd apps/web
-npm run test:run
+npm.cmd run test:run
 ```
 
-Hiện có **24 test** trong `src/features/browse/browseUtils.test.ts`, kiểm tra các hàm logic:
+Kết quả hiện tại: 24 test frontend đã pass.
 
-- `formatMoney`, `formatDate` — định dạng tiền và thời gian đăng.
-- `validatePriceRange` — kiểm tra khoảng giá hợp lệ (âm, min > max, không phải số).
-- `buildQueryParams` — truyền điều kiện tìm kiếm từ trang chủ sang trang danh sách.
-- `computePagination` — tính dãy số trang phân trang.
+Chạy test API:
 
-Kết quả mong đợi: `Test Files 1 passed (1)`, `Tests 24 passed (24)`.
-
-Có thể kiểm tra endpoint khi dev server đang chạy:
-
-```bash
-curl http://localhost:3001/api/health
+```powershell
+cd apps/api
+npm.cmd test
 ```
 
-### Kiểm thử giao diện thủ công
+Kết quả hiện tại: 43 test API đã pass.
 
-Đã kiểm tra trang chủ trên Google Chrome:
+## Thông tin nhóm
 
-| Thiết bị | Kích thước | Kết quả |
-|---|---|---|
-| Mobile | 377 × 812 | PASS |
-| Tablet | 768 × 1024 | PASS |
-| Desktop | 1440 × 900 | PASS |
-
-Các trường hợp đã kiểm tra:
-- Tìm kiếm bằng từ khóa Python.
-- Lọc theo danh mục Gia dụng.
-- Kết hợp tìm kiếm và lọc danh mục.
-- Hiển thị thông báo khi không có kết quả.
-- Kiểm tra bố cục danh sách tin đăng.
-
-Chi tiết xem tại `docs/ui-testing-checklist.md`.
-
-Lưu ý: Đây là kiểm thử thủ công trên trang chủ, chưa phải kiểm thử toàn bộ hệ thống.
-
-## Quy trình Git và Pull Request
-
-`main` là nhánh ổn định. Tạo branch theo từng công việc, không push trực tiếp vào `main`:
-
-```bash
-git switch -c feature/homepage
-git add .
-git commit -m "feat: add homepage section"
-git push -u origin feature/homepage
-```
-
-Sau khi push, tạo Pull Request vào `main`, mô tả thay đổi và cách kiểm tra, nhờ thành viên review, xử lý góp ý rồi mới merge.
-
-Quy tắc branch đề xuất:
-
-- `feature/homepage`
-- `feature/search-category`
-- `feature/listing-detail`
-- `feature/auth-posting`
-- `feature/database-admin`
-- `feature/ui-responsive`
-- `fix/ten-loi`
-- `docs/update-readme`
-
-Không đưa `.env`, mật khẩu, token hoặc khóa API vào commit.
-
-## Thành viên nhóm
-| STT | Thành viên | Nhiệm vụ | % đóng góp |
+| STT | Họ và tên | Vai trò | Tỷ lệ đóng góp |
 |---:|---|---|---:|
-| 1 | Trúc | Nhóm trưởng, trang chủ, rà soát và tích hợp mã nguồn | 16,67% |
-| 2 | Uyên | Danh mục, danh sách tin, tìm kiếm/lọc/sắp xếp/phân trang; test case và minh chứng kiểm thử; Unit Test (Vitest) | 16,67% |
-| 3 | Trường Vy | Chi tiết tin đăng, yêu thích và liên hệ | 16,67% |
-| 4 | Túc | Tài khoản, đăng tin và quản lý tin cá nhân | 16,67% |
-| 5 | Bảo Duy | Cơ sở dữ liệu, nghiệp vụ quản trị và Unit Test | 16,67% |
-| 6 | Hằng | Giao diện dùng chung, responsive và tài liệu | 16,67% |
+| 1 | Lê Nguyễn Anh Trúc | Nhóm trưởng | 100% |
+| 2 | Huỳnh Phương Uyên | Thành viên | 100% |
+| 3 | Dương Bảo Duy | Thành viên | 100% |
+| 4 | Phan Thanh Trúc | Thành viên | 98% |
+| 5 | Võ Thị Trường Vy | Thành viên | 98% |
+| 6 | Nguyễn Thị Thúy Hằng | Thành viên | 95% |
 
-Phân công mô tả phạm vi nhóm; trạng thái từng module được cập nhật riêng khi có triển khai.
+## Phân công công việc
 
-### Chi tiết đóng góp của Uyên
+### Lê Nguyễn Anh Trúc – Nhóm trưởng (100%)
 
-- **Chức năng**: trang danh mục & danh mục con; trang danh sách tin theo danh mục/khu vực; tìm kiếm theo từ khóa; lọc theo danh mục, khu vực, khoảng giá; sắp xếp theo giá tăng/giảm hoặc thời gian đăng; phân trang.
-- **Xử lý trạng thái**: đang tải, không có kết quả, lỗi truy vấn, danh mục không tồn tại.
-- **Kiểm thử**: 21 test case thủ công (`docs/kiem-thu-phan-uyen.md`) + 5 ảnh minh chứng (`docs/kiem-thu-uyen-evidence/`); bộ **24 Unit Test tự động** bằng Vitest (`src/features/browse/browseUtils.test.ts`).
-- **Tài liệu**: `docs/huong-dan-module-uyen.md` (hướng dẫn tích hợp module).
-- **Phối hợp**: truyền điều kiện tìm kiếm từ trang chủ sang trang danh sách (`buildQueryParams` — đã có Unit Test).
+- Phân tích yêu cầu tổng thể và thống nhất phạm vi chức năng.
+- Xây dựng trang chủ với header, logo/tên website, thanh tìm kiếm, danh mục nổi bật và tin mới.
+- Thiết lập quy ước cấu trúc thư mục, đặt tên component/API và quy trình Git/Pull Request.
+- Theo dõi tiến độ, điều phối công việc, rà soát Pull Request và tích hợp module.
+- Kiểm tra luồng tổng thể và tổng hợp lỗi tích hợp.
 
-Phân công mô tả phạm vi nhóm; trạng thái từng module được cập nhật riêng khi có triển khai.
+**Sản phẩm bàn giao:** Trang chủ, tài liệu kiến trúc và quy ước code, mã nguồn tích hợp, checklist nghiệm thu.
 
-## Hướng phát triển
+### Huỳnh Phương Uyên (100%)
 
-Các hạng mục dự kiến, chưa triển khai:
+- Xây dựng trang danh mục, danh mục con và trang danh sách tin theo danh mục/khu vực.
+- Thiết kế thẻ tin với ảnh, tiêu đề, giá, địa điểm và thời gian đăng.
+- Xây dựng tìm kiếm, lọc, sắp xếp và phân trang.
+- Xử lý loading, không có kết quả và lỗi truy vấn.
+- Viết test case và phối hợp kiểm tra tích hợp với trang chủ.
 
-- Trang chi tiết tin đăng.
-- Tài khoản, đăng tin, quản lý tin cá nhân và kiểm duyệt.
-- PostgreSQL, schema/migration và hợp đồng API.
-- Yêu thích, liên hệ người bán và báo cáo tin.
-- Chat, thông báo, đánh giá người bán và bản đồ vị trí.
-- Tối ưu trải nghiệm trên thiết bị di động.
+**Sản phẩm bàn giao:** Trang danh mục/danh sách tin, tìm kiếm/lọc/sắp xếp/phân trang, test case và minh chứng kiểm thử.
+
+### Dương Bảo Duy (100%)
+
+- Thiết kế ERD và cấu trúc cơ sở dữ liệu.
+- Xây dựng bảng users, categories, listings, listing_images, favorites và reports.
+- Xác định khóa chính, khóa ngoại, quan hệ dữ liệu và schema/migration.
+- Xây dựng truy vấn, tạo/cập nhật/xóa tin và xử lý trạng thái duyệt.
+- Thiết lập phân quyền và chức năng quản trị tin đăng.
+- Thiết lập công cụ Unit Test, viết test dữ liệu/quyền/thành phần truy vấn và tổng hợp kết quả.
+
+**Sản phẩm bàn giao:** ERD/schema, migration, nghiệp vụ quản trị/phân quyền, bộ Unit Test và báo cáo kiểm thử.
+
+### Phan Thanh Trúc (98%)
+
+- Xây dựng đăng ký, đăng nhập, đăng xuất và trang thông tin cá nhân.
+- Xây dựng biểu mẫu đăng tin với tiêu đề, mô tả, giá, danh mục, địa điểm và hình ảnh.
+- Xử lý upload ảnh và lưu tin đăng.
+- Xây dựng quản lý tin cá nhân: xem, sửa, xóa và theo dõi trạng thái.
+- Kiểm tra quyền sở hữu tin và viết test cho xác thực/đăng tin/cập nhật/xóa.
+- Viết hướng dẫn thao tác cho người dùng.
+
+**Sản phẩm bàn giao:** Tài khoản, đăng tin, quản lý tin cá nhân, test case và hướng dẫn sử dụng.
+
+### Võ Thị Trường Vy (98%)
+
+- Xây dựng trang chi tiết tin đăng.
+- Hiển thị hình ảnh, tiêu đề, giá, mô tả, danh mục, địa điểm và thời gian đăng.
+- Hiển thị thông tin người bán trong phạm vi được phép công khai.
+- Xử lý tin không tồn tại, chờ duyệt, đã ẩn hoặc đã xóa.
+- Xây dựng lưu/bỏ lưu tin yêu thích và liên hệ người bán.
+- Bổ sung tin tương tự nếu có và viết tài liệu/tập test liên quan.
+
+**Sản phẩm bàn giao:** Trang chi tiết, yêu thích/liên hệ, tài liệu thiết kế liên quan, test case và minh chứng.
+
+### Nguyễn Thị Thúy Hằng (95%)
+
+- Xây dựng và chuẩn hóa component giao diện dùng chung.
+- Chuẩn hóa thẻ tin, nút, ô nhập, biểu mẫu, bộ lọc và thông báo.
+- Thống nhất màu sắc, font chữ, khoảng cách và trạng thái hiển thị.
+- Hoàn thiện responsive desktop, tablet và điện thoại.
+- Chuẩn bị dữ liệu mẫu cho danh mục/tin đăng tại Đà Nẵng.
+- Kiểm tra giao diện, tràn nội dung, tỷ lệ ảnh, kích thước nút và điều hướng.
+- Viết checklist responsive.
+- Biên soạn Release Notes.
+- Viết hướng dẫn cài đặt, cấu hình môi trường, khởi tạo dữ liệu và chạy dự án.
+- Tổng hợp thông tin đóng góp thực tế của các thành viên.
+
+**Sản phẩm bàn giao:** Component dùng chung, giao diện responsive, dữ liệu mẫu, checklist, Release Notes và hướng dẫn chạy dự án.
+
+## Phân công 4 hạng mục bài tập lớn
+
+### Requirement & Design
+
+- Lê Nguyễn Anh Trúc điều phối tổng thể.
+- Huỳnh Phương Uyên mô tả danh mục và tìm kiếm.
+- Võ Thị Trường Vy mô tả chi tiết tin và tương tác.
+- Dương Bảo Duy thiết kế ERD.
+- Nguyễn Thị Thúy Hằng chuẩn hóa UI.
+- Các thành viên cung cấp luồng thuộc module của mình.
+
+### Source Code
+
+- Mỗi thành viên phát triển, kiểm tra và hoàn thiện module được giao.
+- Lê Nguyễn Anh Trúc rà soát và tích hợp module.
+
+### Unit Test
+
+- Dương Bảo Duy thiết lập công cụ và tổng hợp kết quả.
+- Mỗi thành viên viết test cho chức năng phụ trách.
+
+### Release Notes
+
+- Nguyễn Thị Thúy Hằng biên soạn.
+- Các thành viên cung cấp thông tin chức năng và hướng dẫn chạy.
+- Lê Nguyễn Anh Trúc rà soát bản cuối.
+
+## Hạn chế và hướng phát triển
+
+- Hoàn thiện nhà cung cấp email cho quên mật khẩu.
+- Kết nối và kiểm chứng PostgreSQL bằng cấu hình riêng của từng môi trường.
+- Bổ sung các nghiệp vụ như báo cáo vi phạm, chat, đánh giá người bán hoặc bản đồ nếu được triển khai trong giai đoạn tiếp theo.
+- Tiếp tục bổ sung test tích hợp frontend-backend và test cấu hình database.
 
 ## Bản quyền và ghi nhận
 
-DaNang Market là dự án học tập do nhóm sinh viên tự phân tích, thiết kế và phát triển. Chợ Tốt ([chotot.com](https://www.chotot.com/mua-ban-da-nang)) chỉ là nguồn tham khảo về cách tổ chức giao diện và trải nghiệm người dùng. Dự án không tuyên bố liên kết với Chợ Tốt và không sao chép mã nguồn, thương hiệu, hình ảnh hoặc nội dung được bảo hộ của website tham khảo.
+DaNang Market là dự án học tập do nhóm sinh viên phát triển. Chợ Tốt là nguồn tham khảo về cách tổ chức giao diện và trải nghiệm người dùng. Dự án không tuyên bố liên kết với Chợ Tốt.

@@ -53,8 +53,11 @@ function mapUser(row: UserRow): NguoiDung {
   }
 }
 
-// Chỉ dùng bộ nhớ giả lập khi chạy kiểm thử.
-const useMemoryStore = process.env.NODE_ENV === 'test'
+// Dùng bộ nhớ chỉ cho test hoặc khi thiếu cấu hình PostgreSQL.
+const useMemoryStore =
+  process.env.NODE_ENV === 'test' ||
+  !process.env.PGDATABASE ||
+  !process.env.PGPASSWORD
 
 const seedUsers: NguoiDung[] = [
   {
