@@ -62,14 +62,16 @@ Hiện tại, repository mới có giao diện khởi tạo và endpoint kiểm 
 - Hiển thị trạng thái kết nối API trên trang chủ.
 - API có endpoint `GET /api/health`.
 - Vite proxy các request `/api` đến API cục bộ.
+- Module danh mục và danh sách tin (nhánh `uyen`): trang danh mục, danh mục con, danh sách tin theo danh mục/khu vực, thẻ tin đầy đủ (ảnh, tiêu đề, giá, địa điểm, thời gian đăng).
+- Tìm kiếm theo từ khóa; lọc theo danh mục, khu vực, khoảng giá; sắp xếp theo giá tăng/giảm hoặc thời gian đăng; phân trang.
+- Xử lý trạng thái: đang tải, không có kết quả, lỗi truy vấn, danh mục không tồn tại.
+- Bộ Unit Test tự động (Vitest) cho các hàm logic: format tiền/ngày, validate khoảng giá, truyền điều kiện tìm kiếm, phân trang.
 ### Chưa triển khai
 
 - Đăng ký, đăng nhập, đăng xuất và phân quyền.
-- Dữ liệu danh mục, danh sách/tìm kiếm/lọc tin và chi tiết tin.
 - Tạo, cập nhật, xóa, tải ảnh hoặc kiểm duyệt tin đăng.
 - Yêu thích, liên hệ người bán và báo cáo vi phạm.
 - Kết nối PostgreSQL, schema, migration và seed.
-- Bộ kiểm thử tự động.
 
 Các nút đăng nhập/đăng tin hiện bị vô hiệu hóa có chủ đích; chúng chưa dẫn đến route chưa tồn tại.
 
@@ -95,23 +97,39 @@ Phiên bản thư viện dưới đây được xác minh từ manifest và lock
 cnpm_Nhom5_cuoiky/
 ├── apps/
 │   ├── api/
-│   │   ├── src/server.ts
+│   │   ├── src/
+│   │   │   ├── listings/
+│   │   │   │   └── store.ts
+│   │   │   └── server.ts
 │   │   ├── .env.example
 │   │   ├── package.json
 │   │   └── tsconfig.json
 │   └── web/
 │       ├── src/
 │       │   ├── components/
+│       │   │   ├── BrandLogo.tsx
 │       │   │   ├── Button.tsx
+│       │   │   ├── FilterBar.tsx
 │       │   │   ├── Input.tsx
 │       │   │   ├── ListingCard.tsx
-│       │   │   ├── FilterBar.tsx
 │       │   │   ├── Notification.tsx
+│       │   │   ├── SiteFooter.tsx
+│       │   │   ├── SiteHeader.tsx
 │       │   │   └── shared.css
-│       │   ├── features/home/
-│       │   │   ├── HomePage.tsx
-│       │   │   └── home.css
-│       │   ├── services/api.ts
+│       │   ├── features/
+│       │   │   ├── account/
+│       │   │   ├── browse/
+│       │   │   │   ├── BrowsePage.tsx
+│       │   │   │   ├── browse.css
+│       │   │   │   ├── browseUtils.ts
+│       │   │   │   └── browseUtils.test.ts
+│       │   │   ├── home/
+│       │   │   │   ├── HomePage.tsx
+│       │   │   │   └── home.css
+│       │   │   └── listing/
+│       │   ├── services/
+│       │   │   ├── api.ts
+│       │   │   └── listing-link.ts
 │       │   ├── App.tsx
 │       │   ├── index.css
 │       │   └── main.tsx
@@ -122,13 +140,22 @@ cnpm_Nhom5_cuoiky/
 │       ├── tsconfig.json
 │       ├── tsconfig.app.json
 │       ├── tsconfig.node.json
-│       └── vite.config.ts
+│       ├── vite.config.ts
+│       └── vitest.config.ts
 ├── database/
 │   └── README.md
 ├── docs/
 │   ├── architecture.md
-│   ├── ui-testing-checklist.md
-│   └── release-notes.md
+│   ├── huong-dan-module-uyen.md
+│   ├── kiem-thu-phan-uyen.md
+│   ├── kiem-thu-uyen-evidence/
+│   │   ├── 01-danh-muc-desktop.png
+│   │   ├── 02-danh-sach-desktop.png
+│   │   ├── 03-khong-co-ket-qua.png
+│   │   ├── 04-danh-muc-khong-hop-le.png
+│   │   └── 05-danh-sach-mobile.png
+│   ├── release-notes.md
+│   └── ui-testing-checklist.md
 ├── .gitignore
 ├── .nvmrc
 ├── package.json
@@ -213,7 +240,25 @@ npm run typecheck
 npm run build
 ```
 
-Chưa cấu hình test runner hoặc `npm test`; chưa có kết quả kiểm thử tự động để báo cáo. Có thể kiểm tra endpoint khi dev server đang chạy:
+### Unit Test tự động (module Uyên)
+
+Đã cấu hình **Vitest** cho phần web. Chạy test tại thư mục `apps/web`:
+
+```bash
+cd apps/web
+npm run test:run
+```
+
+Hiện có **24 test** trong `src/features/browse/browseUtils.test.ts`, kiểm tra các hàm logic:
+
+- `formatMoney`, `formatDate` — định dạng tiền và thời gian đăng.
+- `validatePriceRange` — kiểm tra khoảng giá hợp lệ (âm, min > max, không phải số).
+- `buildQueryParams` — truyền điều kiện tìm kiếm từ trang chủ sang trang danh sách.
+- `computePagination` — tính dãy số trang phân trang.
+
+Kết quả mong đợi: `Test Files 1 passed (1)`, `Tests 24 passed (24)`.
+
+Có thể kiểm tra endpoint khi dev server đang chạy:
 
 ```bash
 curl http://localhost:3001/api/health
@@ -267,15 +312,24 @@ Quy tắc branch đề xuất:
 Không đưa `.env`, mật khẩu, token hoặc khóa API vào commit.
 
 ## Thành viên nhóm
+| STT | Thành viên | Nhiệm vụ | % đóng góp |
+|---:|---|---|---:|
+| 1 | Trúc | Nhóm trưởng, trang chủ, rà soát và tích hợp mã nguồn | 16,67% |
+| 2 | Uyên | Danh mục, danh sách tin, tìm kiếm/lọc/sắp xếp/phân trang; test case và minh chứng kiểm thử; Unit Test (Vitest) | 16,67% |
+| 3 | Trường Vy | Chi tiết tin đăng, yêu thích và liên hệ | 16,67% |
+| 4 | Túc | Tài khoản, đăng tin và quản lý tin cá nhân | 16,67% |
+| 5 | Bảo Duy | Cơ sở dữ liệu, nghiệp vụ quản trị và Unit Test | 16,67% |
+| 6 | Hằng | Giao diện dùng chung, responsive và tài liệu | 16,67% |
 
-| STT | Thành viên | Nhiệm vụ |
-|---:|---|---|
-| 1 | Trúc | Nhóm trưởng, trang chủ, rà soát và tích hợp mã nguồn |
-| 2 | Uyên | Danh mục, danh sách tin, tìm kiếm và lọc |
-| 3 | Trường Vy | Chi tiết tin đăng, yêu thích và liên hệ |
-| 4 | Túc | Tài khoản, đăng tin và quản lý tin cá nhân |
-| 5 | Bảo Duy | Cơ sở dữ liệu, nghiệp vụ quản trị và Unit Test |
-| 6 | Hằng | Giao diện dùng chung, responsive và tài liệu |
+Phân công mô tả phạm vi nhóm; trạng thái từng module được cập nhật riêng khi có triển khai.
+
+### Chi tiết đóng góp của Uyên
+
+- **Chức năng**: trang danh mục & danh mục con; trang danh sách tin theo danh mục/khu vực; tìm kiếm theo từ khóa; lọc theo danh mục, khu vực, khoảng giá; sắp xếp theo giá tăng/giảm hoặc thời gian đăng; phân trang.
+- **Xử lý trạng thái**: đang tải, không có kết quả, lỗi truy vấn, danh mục không tồn tại.
+- **Kiểm thử**: 21 test case thủ công (`docs/kiem-thu-phan-uyen.md`) + 5 ảnh minh chứng (`docs/kiem-thu-uyen-evidence/`); bộ **24 Unit Test tự động** bằng Vitest (`src/features/browse/browseUtils.test.ts`).
+- **Tài liệu**: `docs/huong-dan-module-uyen.md` (hướng dẫn tích hợp module).
+- **Phối hợp**: truyền điều kiện tìm kiếm từ trang chủ sang trang danh sách (`buildQueryParams` — đã có Unit Test).
 
 Phân công mô tả phạm vi nhóm; trạng thái từng module được cập nhật riêng khi có triển khai.
 
@@ -283,7 +337,7 @@ Phân công mô tả phạm vi nhóm; trạng thái từng module được cập
 
 Các hạng mục dự kiến, chưa triển khai:
 
-- Danh mục, tìm kiếm/lọc và trang chi tiết tin.
+- Trang chi tiết tin đăng.
 - Tài khoản, đăng tin, quản lý tin cá nhân và kiểm duyệt.
 - PostgreSQL, schema/migration và hợp đồng API.
 - Yêu thích, liên hệ người bán và báo cáo tin.
