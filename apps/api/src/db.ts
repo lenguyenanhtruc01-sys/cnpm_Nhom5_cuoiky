@@ -15,16 +15,37 @@ if (envResult.error && process.env.NODE_ENV !== 'test') {
   console.warn(`[PostgreSQL] Không tìm thấy tệp .env tại ${envPath}, sử dụng biến môi trường mặc định.`)
 }
 
-const pool = new Pool({
-  host: process.env.PGHOST ?? '127.0.0.1',
-  port: Number(process.env.PGPORT ?? 5432),
-  database: process.env.PGDATABASE ?? 'danang_market',
-  user: process.env.PGUSER ?? 'postgres',
-  password: process.env.PGPASSWORD,
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
-})
+const needsSsl =
+  process.env.PGSSL === 'true' ||
+  Boolean(process.env.DATABASE_URL?.includes('sslmode=require')) ||
+  Boolean(
+    process.env.PGHOST &&
+      /neon\.tech|supabase\.co|supabase\.com|render\.com|aivencloud\.com/i.test(
+        process.env.PGHOST,
+      ),
+  )
+
+const pool = new Pool(
+  process.env.DATABASE_URL
+    ? {
+        connectionString: process.env.DATABASE_URL,
+        ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000,
+      }
+    : {
+        host: process.env.PGHOST ?? '127.0.0.1',
+        port: Number(process.env.PGPORT ?? 5432),
+        database: process.env.PGDATABASE ?? 'danang_market',
+        user: process.env.PGUSER ?? 'postgres',
+        password: process.env.PGPASSWORD,
+        ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000,
+      },
+)
 
 pool.on('error', (error) => {
   console.error('[PostgreSQL] Lỗi kết nối nhàn rỗi:', error)

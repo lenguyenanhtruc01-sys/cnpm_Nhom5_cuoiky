@@ -1,6 +1,12 @@
 import { Router } from 'express'
 import { requireAdmin } from '../auth/middleware.ts'
 import {
+  pgListAllListingsForAdmin,
+  pgListReports,
+  pgModerateListing,
+  pgResolveReport,
+} from '../listings/pg-store.ts'
+import {
   listAllListingsForAdmin,
   listReports,
   moderateListing,
@@ -11,6 +17,8 @@ export const adminRouter = Router()
 
 adminRouter.use(requireAdmin)
 
+const useMemoryStore = () => process.env.NODE_ENV === 'test'
+
 const STATUS_ALIASES: Record<string, 'approved' | 'rejected' | 'hidden'> = {
   approved: 'approved',
   da_duyet: 'approved',
@@ -20,15 +28,18 @@ const STATUS_ALIASES: Record<string, 'approved' | 'rejected' | 'hidden'> = {
   da_an: 'hidden',
 }
 
-adminRouter.get('/listings', (req, res) => {
+adminRouter.get('/listings', async (req, res) => {
   const status =
     typeof req.query.status === 'string' && req.query.status.trim().length > 0
       ? req.query.status.trim()
       : undefined
-  return res.json({ items: listAllListingsForAdmin(status) })
+  const items = useMemoryStore()
+    ? listAllListingsForAdmin(status)
+    : await pgListAllListingsForAdmin(status)
+  return res.json({ items })
 })
 
-adminRouter.patch('/listings/:id/status', (req, res) => {
+adminRouter.patch('/listings/:id/status', async (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>
   const rawStatus =
     typeof body.status === 'string'
@@ -57,7 +68,10 @@ adminRouter.patch('/listings/:id/status', (req, res) => {
     })
   }
 
-  const updated = moderateListing(req.params.id, nextStatus, reason)
+  const updated = useMemoryStore()
+    ? moderateListing(req.params.id, nextStatus, reason)
+    : await pgModerateListing(req.params.id, nextStatus, reason)
+
   if (!updated) {
     return res.status(404).json({ message: 'Tin đăng không tồn tại.' })
   }
@@ -69,11 +83,12 @@ adminRouter.patch('/listings/:id/status', (req, res) => {
   })
 })
 
-adminRouter.get('/reports', (_req, res) => {
-  return res.json({ items: listReports() })
+adminRouter.get('/reports', async (_req, res) => {
+  const items = useMemoryStore() ? listReports() : await pgListReports()
+  return res.json({ items })
 })
 
-adminRouter.patch('/reports/:id', (req, res) => {
+adminRouter.patch('/reports/:id', async (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>
   const status = body.status
   if (status !== 'da_xu_ly' && status !== 'bo_qua') {
@@ -83,7 +98,10 @@ adminRouter.patch('/reports/:id', (req, res) => {
   }
   const note =
     typeof body.adminNote === 'string' ? body.adminNote.trim() : undefined
-  const updated = resolveReport(req.params.id, status, note)
+  const updated = useMemoryStore()
+    ? resolveReport(req.params.id, status, note)
+    : await pgResolveReport(req.params.id, status, note)
+
   if (!updated) {
     return res.status(404).json({ message: 'Không tìm thấy báo cáo.' })
   }
