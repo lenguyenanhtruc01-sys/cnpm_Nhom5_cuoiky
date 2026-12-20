@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { SiteFooter } from '../../components/SiteFooter'
 import { SiteHeader } from '../../components/SiteHeader'
 import { listingHref } from '../../services/listing-link'
+import { formatMoney, formatDate, validatePriceRange, buildQueryParams, computePagination } from './browseUtils'
 import '../../components/shared.css'
 import './browse.css'
 
@@ -57,19 +58,7 @@ function readQuery() {
   }
 }
 
-function formatMoney(value: number) {
-  return `${value.toLocaleString('vi-VN')}đ`
-}
 
-function formatDate(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Mới đăng'
-  const diff = Math.max(0, Date.now() - date.getTime())
-  const hours = Math.floor(diff / 3_600_000)
-  if (hours < 1) return 'Vừa đăng'
-  if (hours < 24) return `${hours} giờ trước`
-  return `${Math.floor(hours / 24)} ngày trước`
-}
 
 function CategoryIcon({ icon }: { icon: Category['icon'] }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -172,24 +161,15 @@ export function BrowsePage() {
     const controller = new AbortController()
     setLoading(true)
     setError('')
-    const params = new URLSearchParams()
-    if (applied.keyword.trim()) params.set('keyword', applied.keyword.trim())
-    if (applied.category) params.set('category', applied.category)
-    if (applied.subcategory) params.set('subcategory', applied.subcategory)
-    if (applied.location) params.set('location', applied.location)
-    if (applied.minPrice) params.set('minPrice', applied.minPrice)
-    if (applied.maxPrice) params.set('maxPrice', applied.maxPrice)
-    params.set('sort', applied.sort)
-    params.set('page', String(page))
-    params.set('pageSize', '12')
+        const query = buildQueryParams(applied, page, 12)
 
-    fetch(`/api/listings?${params.toString()}`, { signal: controller.signal })
+    fetch(`/api/listings?${query}`, { signal: controller.signal })
       .then(async (response) => {
         const body = (await response.json()) as ListingsResponse & { message?: string }
         if (!response.ok) throw new Error(body.message || 'Không thể tải tin đăng.')
         setData(body)
-        if (requestedSection) params.set('section', requestedSection)
-        window.history.replaceState(null, '', `#browse?${params.toString()}`)
+                const hashQuery = requestedSection ? `${query}&section=${requestedSection}` : query
+        window.history.replaceState(null, '', `#browse?${hashQuery}`)
       })
       .catch((caught: unknown) => {
         if (caught instanceof DOMException && caught.name === 'AbortError') return
@@ -203,14 +183,13 @@ export function BrowsePage() {
   }, [applied, page, categoryIsInvalid])
 
   const applyFilters = (event?: FormEvent) => {
-    event?.preventDefault()
-    if (minPrice && (!Number.isFinite(Number(minPrice)) || Number(minPrice) < 0)) { setError('Giá tối thiểu phải là số không âm.'); return }
-    if (maxPrice && (!Number.isFinite(Number(maxPrice)) || Number(maxPrice) < 0)) { setError('Giá tối đa phải là số không âm.'); return }
-    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) { setError('Giá từ không được lớn hơn giá đến.'); return }
-    setError('')
-    setPage(1)
-    setApplied({ keyword, category, subcategory, location, minPrice, maxPrice, sort })
-  }
+  event?.preventDefault()
+  const priceError = validatePriceRange(minPrice, maxPrice)
+  if (priceError) { setError(priceError); return }
+  setError('')
+  setPage(1)
+  setApplied({ keyword, category, subcategory, location, minPrice, maxPrice, sort })
+}
 
   const chooseCategory = (value: string) => {
     const next = category === value ? '' : value
@@ -275,10 +254,9 @@ export function BrowsePage() {
     )
   }
 
-  const pageStart = data ? Math.max(1, Math.min(page - 2, data.totalPages - 4)) : 1
-  const pageNumbers = data
-    ? Array.from({ length: Math.min(data.totalPages, 5) }, (_, index) => pageStart + index)
-    : []
+   const { pageStart, pageNumbers } = data
+    ? computePagination(page, data.totalPages)
+    : { pageStart: 1, pageNumbers: [] }
 
   return (
     <div className="ct-home-wrapper">
