@@ -449,6 +449,49 @@ export async function pgAddContact(input: {
   return { id: String(res.rows[0]!.ma_lien_he) }
 }
 
+export async function pgListMyContacts(ownerCode: string) {
+  const userPk = await resolveUserPk(ownerCode)
+  if (!userPk) return []
+
+  const res = await pool.query<{
+    ma_lien_he: number
+    ma_tin_dang: number
+    tieu_de: string
+    ten_nguoi_gui: string
+    so_dien_thoai: string
+    noi_dung: string
+    ngay_gui: Date | string
+  }>(
+    `SELECT
+       lh.ma_lien_he,
+       lh.ma_tin_dang,
+       t.tieu_de,
+       lh.ten_nguoi_gui,
+       lh.so_dien_thoai,
+       lh.noi_dung,
+       lh.ngay_gui
+     FROM lien_he_tin_dang lh
+     JOIN tin_dang t ON t.ma_tin_dang = lh.ma_tin_dang
+     WHERE t.ma_nguoi_dang = $1
+       AND t.trang_thai <> 'da_xoa'
+     ORDER BY lh.ngay_gui DESC, lh.ma_lien_he DESC`,
+    [userPk],
+  )
+
+  return res.rows.map((row) => ({
+    id: String(row.ma_lien_he),
+    listingId: String(row.ma_tin_dang),
+    listingTitle: row.tieu_de,
+    buyerName: row.ten_nguoi_gui,
+    buyerPhone: row.so_dien_thoai,
+    message: row.noi_dung,
+    createdAt:
+      row.ngay_gui instanceof Date
+        ? row.ngay_gui.toISOString()
+        : String(row.ngay_gui),
+  }))
+}
+
 export async function pgListAllListingsForAdmin(statusFilter?: string) {
   const dbStatus = statusFilter
     ? API_TO_DB_STATUS[statusFilter as ListingStatus]

@@ -10,6 +10,7 @@ import {
   pgCreateListing,
   pgFindListing,
   pgListListings,
+  pgListMyContacts,
   pgListMyListings,
   pgSetFavorite,
   pgSoftDeleteListing,
@@ -23,6 +24,7 @@ import {
   findListing,
   isOwner,
   listListings,
+  listMyContacts,
   listMyListings,
   setFavorite,
   softDeleteListing,
@@ -149,6 +151,25 @@ listingsRouter.get('/mine', requireAuth, async (req: AuthenticatedRequest, res) 
   }
   return res.json({ items: await pgListMyListings(user.maNguoiDung) })
 })
+
+// 2b. TIN NHẮN TỪ NGƯỜI MUA (GET /api/listings/contacts/mine)
+listingsRouter.get(
+  '/contacts/mine',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const user = req.currentUser
+    if (!user) {
+      return res.status(401).json({
+        message: 'Bạn cần đăng nhập để xem tin nhắn từ người mua.',
+      })
+    }
+
+    if (useMemoryStore()) {
+      return res.json({ items: listMyContacts(user.maNguoiDung) })
+    }
+    return res.json({ items: await pgListMyContacts(user.maNguoiDung) })
+  },
+)
 
 // 3. ĐĂNG TIN MỚI (POST /api/listings)
 listingsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {

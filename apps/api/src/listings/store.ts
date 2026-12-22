@@ -889,6 +889,35 @@ export function addContact(input: {
   return record
 }
 
+export interface SellerContactItem {
+  id: string
+  listingId: string
+  listingTitle: string
+  buyerName: string
+  buyerPhone: string
+  message: string
+  createdAt: string
+}
+
+export function listMyContacts(ownerId: string): SellerContactItem[] {
+  const myListingsById = new Map(
+    listMyListings(ownerId).map((item) => [item.id, item.title]),
+  )
+
+  return contacts
+    .filter((c) => myListingsById.has(c.listingId))
+    .map((c) => ({
+      id: c.id,
+      listingId: c.listingId,
+      listingTitle: myListingsById.get(c.listingId) ?? 'Tin đăng',
+      buyerName: c.name,
+      buyerPhone: c.phone,
+      message: c.message,
+      createdAt: c.createdAt,
+    }))
+    .reverse()
+}
+
 export interface ListingQuery {
   keyword?: string
   category?: string

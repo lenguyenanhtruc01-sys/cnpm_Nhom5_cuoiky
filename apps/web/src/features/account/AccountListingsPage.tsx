@@ -41,6 +41,20 @@ interface MyListingsResponse {
   items: Listing[]
 }
 
+interface SellerContact {
+  id: string
+  listingId: string
+  listingTitle: string
+  buyerName: string
+  buyerPhone: string
+  message: string
+  createdAt: string
+}
+
+interface MyContactsResponse {
+  items: SellerContact[]
+}
+
 interface ListingResponse extends Listing {}
 
 interface UploadResponse {
@@ -168,6 +182,7 @@ export function AccountListingsPage({
 
   // Dữ liệu tin đăng.
   const [listings, setListings] = useState<Listing[]>([])
+  const [contacts, setContacts] = useState<SellerContact[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -184,18 +199,23 @@ export function AccountListingsPage({
 
     if (!token) {
       setListings([])
+      setContacts([])
       return
     }
 
-    const result = await requestApi<MyListingsResponse>(
-      '/api/listings/mine',
-      {
+    const [listingsResult, contactsResult] = await Promise.all([
+      requestApi<MyListingsResponse>('/api/listings/mine', {
         method: 'GET',
         token,
-      },
-    )
+      }),
+      requestApi<MyContactsResponse>('/api/listings/contacts/mine', {
+        method: 'GET',
+        token,
+      }).catch(() => ({ items: [] as SellerContact[] })),
+    ])
 
-    setListings(result.items)
+    setListings(listingsResult.items)
+    setContacts(contactsResult.items)
   }
 
   // Kiểm tra phiên đăng nhập khi mở trang.
@@ -218,19 +238,27 @@ export function AccountListingsPage({
         setProfileName(user.hoTen)
         setProfilePhone(user.soDienThoai ?? '')
 
-        const result = await requestApi<MyListingsResponse>(
-          '/api/listings/mine',
-          { method: 'GET', token },
-        )
+        const [listingsResult, contactsResult] = await Promise.all([
+          requestApi<MyListingsResponse>('/api/listings/mine', {
+            method: 'GET',
+            token,
+          }),
+          requestApi<MyContactsResponse>('/api/listings/contacts/mine', {
+            method: 'GET',
+            token,
+          }).catch(() => ({ items: [] as SellerContact[] })),
+        ])
 
         if (active) {
-          setListings(result.items)
+          setListings(listingsResult.items)
+          setContacts(contactsResult.items)
         }
       } catch {
         if (active) {
           clearAuthToken()
           setCurrentUser(null)
           setListings([])
+          setContacts([])
         }
       }
     }
@@ -1466,6 +1494,54 @@ function parseDotPrice(formatted: string): number {
                   </div>
                 </article>
               ))}
+            </div>
+          )}
+
+          {currentUser && (
+            <div className="tuc-contacts-section">
+              <div className="tuc-panel-title">
+                <div>
+                  <h3>Tin nhắn từ người mua ({contacts.length})</h3>
+                  <p className="tuc-muted">
+                    Các lời nhắn liên hệ được gửi tới tin đăng của bạn.
+                  </p>
+                </div>
+              </div>
+
+              {contacts.length === 0 ? (
+                <p className="tuc-muted">
+                  Chưa có tin nhắn liên hệ nào từ người mua.
+                </p>
+              ) : (
+                <div className="tuc-contact-list">
+                  {contacts.map((contact) => (
+                    <article className="tuc-contact-card" key={contact.id}>
+                      <div className="tuc-contact-head">
+                        <span className="tuc-contact-buyer">
+                          {contact.buyerName}
+                        </span>
+                        <a
+                          href={`tel:${contact.buyerPhone}`}
+                          className="tuc-contact-phone"
+                        >
+                          {contact.buyerPhone}
+                        </a>
+                      </div>
+                      <p className="tuc-contact-listing">
+                        Quan tâm tin:{' '}
+                        <a
+                          href={listingHref(contact.listingId)}
+                          className="tuc-listing-title-link"
+                        >
+                          {contact.listingTitle}
+                        </a>
+                      </p>
+                      <p className="tuc-contact-message">{contact.message}</p>
+                      <small>Gửi lúc: {formatDate(contact.createdAt)}</small>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
